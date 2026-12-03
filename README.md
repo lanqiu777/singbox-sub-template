@@ -9,7 +9,7 @@
    ```text
    https://raw.githubusercontent.com/lanqiu777/singbox-sub-template/main/1.14.x/sing-box.js#name=zh&type=%E7%BB%84%E5%90%88
    ```
-3. 把 Sub-Store 生成的文件链接导入 sing-box。默认配置含 TUN 和仅监听本机的混合代理 `127.0.0.1:60011`。加 `&tun=0` 只保留混合代理。
+3. 把 Sub-Store 生成的文件链接导入 sing-box。基础配置只开启本机混合代理 `127.0.0.1:60011`。需要 TUN 时，用生成后的配置和系统对应的 TUN 文件一起运行。
 4. 在客户端策略组中切换出站。桌面端可接入本机 Clash API `127.0.0.1:60020`。配置会缓存手选结果。
 
 若 Sub-Store 的主机访问 GitHub Raw 不稳定，两个文件地址可以使用同一 CDN，分别填入以下地址。
@@ -19,22 +19,28 @@ https://cdn.jsdelivr.net/gh/lanqiu777/singbox-sub-template@main/1.14.x/sing-box.
 https://cdn.jsdelivr.net/gh/lanqiu777/singbox-sub-template@main/1.14.x/sing-box.js#name=zh&type=%E7%BB%84%E5%90%88
 ```
 
+## 按需启用 TUN
+
+下载 [Linux TUN JSON](1.14.x/tun-linux.json) 或 [Windows TUN JSON](1.14.x/tun-windows.json)，与 Sub-Store 生成的配置同时指定。两个配置默认只接管 FakeIP 和 TUN DNS 路由，保留宿主机对外服务及 Docker、虚拟机使用的系统路由。启动命令、端口诊断、真实 IP 全量接管和平台差异见 [TUN 使用说明](docs/tun.md)。
+
 ## 策略组和默认出口
 
 | 策略组 | 默认和可调选项 |
 | --- | --- |
-| `AUTO` / `SELECT` | 全局测速 / 从订阅的全部节点中手选。普通代理和无匹配流量默认跟随 `AUTO`。 |
-| `HK`、`JP`、`SG`、`TW`、`KR`、`US` 等 | 每个识别到的地区生成独立的 `-AUTO` / `-SELECT`。另有亚太、欧洲、美洲、中东、非洲和未识别地区汇总。地区缺少节点时省略该对分组。中转标签如 `HK → JP` 优先识别箭头右侧。 |
+| `AUTO` / `SELECT` | 全局测速 / 从订阅的全部节点中手选，对应参考配置的 `all-auto` / `all`。普通代理和无匹配流量默认跟随 `AUTO`。 |
+| 地区测速和手选 | 65 个国家或地区各有一对 `-AUTO` / `-SELECT`，另有亚太、欧洲、美洲、中东、非洲和未识别地区汇总。名称支持旗帜、常见缩写、中文、城市名；`HK → JP` 优先识别右侧出口。 |
 | `Google` | 默认走 `Google-AUTO`。也可固定到 `US-SELECT`、`JP-SELECT`、`SG-SELECT` 或其他地区手选。Google 登录、API、Fonts、`gstatic.com`、`googleusercontent.com`、reCAPTCHA、Play 都纳入路由。FCM 和 Google CN 可单独切换，默认跟随 Google。 |
 | `Gemini` / `Google-AI-Tools` | Gemini、AI Studio、Generative Language API 单独匹配。NotebookLM、Antigravity 和相关 Cloud Code API 可单独调整。默认与 Google 共用出口，涵盖登录和静态资源。 |
 | `OpenAI` / `Codex` | Codex CLI 在可识别进程且目的地匹配 OpenAI 时用独立规则。ChatGPT 网页 Codex 与 ChatGPT 共用域名，走 `OpenAI`。两组默认共用出口，保持登录与 API 一致。 |
 | `Claude` / `Claude-Code` | Claude Code CLI 在可识别进程且目的地匹配 Anthropic 时独立分流，`code.claude.com` 也有专门规则。共用网页或 API 域名、进程不可见时按 `Claude` 路由。 |
 | `AI-ALL` | OpenAI、Claude、Microsoft Copilot、GitHub Copilot 和其他 AI 默认汇入这个组。其他 AI 由 ACL4SSR AI、SagerNet AI 分类和 Perplexity、Cursor、Grok、Mistral 等补充域名匹配。首次使用 `SELECT` 会取订阅的首个节点，重要流量可先在这一组选择已验证的固定节点。 |
-| `Media-ALL` | 国外媒体的集中策略。Netflix、Disney+、Prime Video、Max、Hulu、Paramount+、Peacock、Twitch、DAZN、ESPN、Crunchyroll、Spotify、TikTok 默认跟随。YouTube 默认跟随 `Google`，也可改用 `Media-ALL`。Apple TV+ 默认跟随 Apple，巴哈姆特优先用台湾手选。Bilibili、国内媒体默认直连。 |
+| `Media-ALL` | 国外媒体的集中策略。Netflix、Disney+、Prime Video、Max、Hulu、Paramount+、Peacock、Twitch、DAZN、ESPN、Crunchyroll、Spotify、TikTok 默认跟随。YouTube 默认跟随 `Google`，也可改用 `Media-ALL`。Apple TV+ 默认跟随 Apple，巴哈姆特默认跟随 `Media-ALL`，可选台湾手选或测速。Bilibili、国内媒体默认直连。 |
 | `Microsoft` / `Apple` | 默认 `DIRECT`。Bing、OneDrive、Apple Intelligence、Apple TV+ 有各自的选择组。Codex、Copilot、Gemini 等具体 AI 先于通用厂商规则匹配。 |
 | ACL4SSR 其他分类 | LAN 和 UnBan 在规则模式优先直连（Google 的下载域名跟随 Google CN），覆盖广告拦截、应用净化、EasyList、中国 EasyList、隐私防护、Steam 中国、游戏平台、网易云音乐、Telegram、中国域名、中国公司 IP、下载和 CN GeoIP。 |
 
-所有测速组使用 `https://www.gstatic.com/generate_204`。Google 测速组把常用候选地区排在前面，并设置更长的间隔和更大的延迟容差。测速只能判断探针延迟，Google 登录状态、节点 IP 信誉、Gemini 地区资格及流媒体解锁需要用实际服务验证。Google 出现反复登录或静态资源失败时，先固定 `Google` 出口，并检查 `Gemini`、`YouTube`、`Google-FCM`、`Google-CN` 是否仍跟随它。TUN 的 A/AAAA 查询使用 FakeIP 保留域名。Google 相关的其他查询使用经 Google 策略发出的 DoH。
+Gemini、GitHub 等服务组的 `default` 和 `outbounds` 已在 JSON 中写好。每个服务都能直接选任意地区测速或手选，也能用全局策略或直连。例如可以同时配置 `Gemini → JP-AUTO`、`GitHub → SG-SELECT`、`Codex → US-SELECT`。Sub-Store 脚本填入各组的节点成员，并保留服务组的默认值和选项。没有匹配节点的地区只显示 `NO-NODES`，选中时连接会被拒绝。 [1.13 分组参考](https://gist.githubusercontent.com/ambiguous-pointer/d8a563147b2bec8fc35a1ab607f0bfed/raw/d80d99016e2ffeb2875d6c481f4223ecfbb3eaec/config.json)
+
+所有测速组使用 `https://www.gstatic.com/generate_204`。Google 测速组把常用候选地区排在前面，并设置更长的间隔和更大的延迟容差。测速只能判断探针延迟，Google 登录状态、节点 IP 信誉、Gemini 地区资格及流媒体解锁需要用实际服务验证。Google 出现反复登录或静态资源失败时，先固定 `Google` 出口，并检查 `Gemini`、`YouTube`、`Google-FCM`、`Google-CN` 是否仍跟随它。TUN 的 A/AAAA 查询使用 FakeIP 保留域名。Google 相关的真实地址查询使用经 Google 策略发出的 DoH。
 
 ## 可选参数
 
@@ -47,7 +53,6 @@ https://cdn.jsdelivr.net/gh/lanqiu777/singbox-sub-template@main/1.14.x/sing-box.
 | `banAd=0`、`banProgramAd=0`、`easyList=0`、`easyPrivacy=0` | 分别关闭广告、应用净化、两套 EasyList、隐私规则。EasyList 和隐私表较大，可按设备内存取舍。 |
 | `rulesVia=SELECT` | 用指定策略组下载规则集。默认直连下载。首次启动时需要确保该策略组的节点能访问规则源。 |
 | `aclCDN=1` | ACL4SSR 二进制改用 jsDelivr 下载。 |
-| `tun=0` | 只保留本机混合代理入站。 |
 
 ## 规则来源与更新
 
@@ -61,4 +66,24 @@ ACL4SSR 的 [Online Full Adblock Plus](https://github.com/ACL4SSR/ACL4SSR/blob/0
 
 ```sh
 python3 tools/update-acl4ssr.py 079be51298965266e62a319d2f5770622314fc10
+```
+
+## 1.14 配置和校验
+
+基础模板与两个 TUN 文件均声明官方 `$schema`。DNS 使用类型化服务和 1.14 识别的 `preferred_by`，让 hosts 和 mDNS 优先用本地解析。FakeIP 的 `query_type` 规则限定在 `tun-in`。规则下载使用共享 `http_clients` 和 `route.default_http_client`。DNS 超时已显式配置，FakeIP 映射可持久化。通用 `stack` 字段由内核选择默认值，配置同时兼容 1.14.7 的 schema 与在线 schema。 [1.14.7 官方配置](https://github.com/SagerNet/sing-box/tree/v1.14.7/docs/configuration) · [1.14 迁移说明](https://github.com/SagerNet/sing-box/blob/v1.14.7/docs/migration.md)
+
+安装 Python 的 `jsonschema` 后，下面的命令会用官方在线 schema 和固定到 1.14.7 的官方 schema 检查三份 JSON。也可传入 Sub-Store 输出路径。
+
+```sh
+python3 tools/check-schema.py
+python3 tools/check-schema.py config.json
+sing-box check -c config.json -c tun-linux.json
+```
+
+`sing-box check` 还会检查 schema 无法表达的策略组依赖和平台选项。Windows 检查时换用 `tun-windows.json`。 [官方在线 schema](https://sing-box.sagernet.org/schema.json) · [1.14.7 固定版 schema](https://github.com/SagerNet/sing-box/blob/v1.14.7/docs/schema.json)
+
+如果含 WireGuard 的文件经 `sing-box merge` 输出，1.14.7 可能把单项的 `address`、`allowed_ips` 缩写成字符串。1.14.7 schema 和内核都接受这种写法，在线 schema 当前要求数组。对这种合并输出，用对应版本的 schema 单独校验。
+
+```sh
+python3 tools/check-schema.py --schema https://raw.githubusercontent.com/SagerNet/sing-box/v1.14.7/docs/schema.json merged.json
 ```

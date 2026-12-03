@@ -1,0 +1,57 @@
+{
+  "$schema": "https://sing-box.sagernet.org/schema.json",
+  "inbounds": [
+    {
+      "type": "tun",
+      "tag": "tun-in",
+      "interface_name": "sbtun0",
+      "address": [
+        "198.18.0.1/30",
+        "fc00:4000::1/126"
+      ],
+      "dns_mode": "native",
+      "dns_address": [
+        "198.18.0.2",
+        "fc00:4000::2"
+      ],
+      "mtu": 1500,
+      "auto_route": true,
+      "auto_redirect": false,
+      "strict_route": false,
+      "exclude_interface": [
+        "docker0",
+        "docker_gwbridge",
+        "podman0",
+        "cni0",
+        "virbr0",
+        "lxcbr0",
+        "vmnet1",
+        "vmnet8",
+        "vboxnet0"
+      ],
+      "route_exclude_address": [
+        "10.0.0.0/8",
+        "100.64.0.0/10",
+        "127.0.0.0/8",
+        "169.254.0.0/16",
+        "172.16.0.0/12",
+        "192.168.0.0/16",
+        "224.0.0.0/4",
+        "255.255.255.255/32",
+        "::1/128",
+        "fd00::/8",
+        "fe80::/10",
+        "ff00::/8"
+      ],
+      "route_address": [
+        "198.18.0.2/32",
+        "198.19.0.0/16",
+        "fc00:4000::2/128",
+        "fc00::/18"
+      ]
+    }
+  ],
+  "route": {
+    "auto_detect_interface": true
+  }
+}

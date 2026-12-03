@@ -1,0 +1,31 @@
+{
+  "$schema": "https://sing-box.sagernet.org/schema.json",
+  "inbounds": [
+    {
+      "type": "tun",
+      "tag": "tun-in",
+      "interface_name": "sing-box-tun",
+      "address": [
+        "198.18.0.1/30",
+        "fc00:4000::1/126"
+      ],
+      "dns_mode": "native",
+      "dns_address": [
+        "198.18.0.2",
+        "fc00:4000::2"
+      ],
+      "mtu": 1500,
+      "auto_route": true,
+      "strict_route": false,
+      "route_address": [
+        "198.18.0.2/32",
+        "198.19.0.0/16",
+        "fc00:4000::2/128",
+        "fc00::/18"
+      ]
+    }
+  ],
+  "route": {
+    "auto_detect_interface": true
+  }
+}
