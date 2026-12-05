@@ -1,7 +1,7 @@
 {
   "$schema": "https://sing-box.sagernet.org/schema.json",
   "log": {
-    "level": "info",
+    "level": "warn",
     "timestamp": true
   },
   "dns": {
@@ -142,7 +142,7 @@
       "type": "mixed",
       "tag": "mixed-in",
       "listen": "127.0.0.1",
-      "listen_port": 60011
+      "listen_port": 57890
     }
   ],
   "outbounds": [
@@ -1291,15 +1291,8 @@
         "mode": "and",
         "rules": [
           {
-            "process_name": [
-              "codex",
-              "codex.exe",
-              "codex-aarch64-apple-darwin",
-              "codex-x86_64-unknown-linux-musl",
-              "codex-aarch64-unknown-linux-musl",
-              "codex-x86_64-apple-darwin",
-              "codex-x86_64-pc-windows-msvc.exe",
-              "codex-aarch64-pc-windows-msvc.exe"
+            "rule_set": [
+              "local/codex-processes"
             ]
           },
           {
@@ -1316,11 +1309,8 @@
         "mode": "and",
         "rules": [
           {
-            "process_name": [
-              "claude",
-              "claude.exe",
-              "claude-code",
-              "claude-code.exe"
+            "rule_set": [
+              "local/claude-code-processes"
             ]
           },
           {
@@ -1773,24 +1763,8 @@
             ]
           },
           {
-            "process_name": [
-              "aria2c",
-              "aria2c.exe",
-              "fdm.exe",
-              "Folx.exe",
-              "NetTransport.exe",
-              "Thunder.exe",
-              "transmission-gtk",
-              "transmission-daemon",
-              "Transmission.exe",
-              "uTorrent.exe",
-              "WebTorrent.exe",
-              "WebTorrent Helper.exe",
-              "qbittorrent",
-              "qbittorrent.exe",
-              "DownloadService.exe",
-              "Weiyun.exe",
-              "baidunetdisk.exe"
+            "rule_set": [
+              "local/download-processes"
             ]
           }
         ],
@@ -1939,7 +1913,10 @@
           "geosite-youtube"
         ],
         "format": "binary",
-        "url": "https://cdn.jsdelivr.net/gh/SagerNet/sing-geosite@rule-set/{tag}.srs"
+        "url": "https://cdn.jsdelivr.net/gh/SagerNet/sing-geosite@rule-set/{tag}.srs",
+        "initial_path": "rules/{tag}.srs",
+        "http_client": "client_direct",
+        "update_interval": "24h0m0s"
       },
       {
         "type": "remote",
@@ -1953,13 +1930,78 @@
           "geo/geoip/twitter"
         ],
         "format": "binary",
-        "url": "https://cdn.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@sing/{tag}.srs"
+        "url": "https://cdn.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@sing/{tag}.srs",
+        "initial_path": "rules/{tag}.srs",
+        "http_client": "client_direct",
+        "update_interval": "24h0m0s"
       },
       {
         "type": "remote",
         "tag": "geoip/cn",
         "format": "binary",
-        "url": "https://cdn.jsdelivr.net/gh/SagerNet/sing-geoip@rule-set/geoip-cn.srs"
+        "url": "https://cdn.jsdelivr.net/gh/SagerNet/sing-geoip@rule-set/geoip-cn.srs",
+        "initial_path": "rules/{tag}.srs",
+        "http_client": "client_direct",
+        "update_interval": "24h0m0s"
+      },
+      {
+        "type": "inline",
+        "tag": "local/codex-processes",
+        "rules": [
+          {
+            "process_name": [
+              "codex",
+              "codex.exe",
+              "codex-aarch64-apple-darwin",
+              "codex-x86_64-unknown-linux-musl",
+              "codex-aarch64-unknown-linux-musl",
+              "codex-x86_64-apple-darwin",
+              "codex-x86_64-pc-windows-msvc.exe",
+              "codex-aarch64-pc-windows-msvc.exe"
+            ]
+          }
+        ]
+      },
+      {
+        "type": "inline",
+        "tag": "local/claude-code-processes",
+        "rules": [
+          {
+            "process_name": [
+              "claude",
+              "claude.exe",
+              "claude-code",
+              "claude-code.exe"
+            ]
+          }
+        ]
+      },
+      {
+        "type": "inline",
+        "tag": "local/download-processes",
+        "rules": [
+          {
+            "process_name": [
+              "aria2c",
+              "aria2c.exe",
+              "fdm.exe",
+              "Folx.exe",
+              "NetTransport.exe",
+              "Thunder.exe",
+              "transmission-gtk",
+              "transmission-daemon",
+              "Transmission.exe",
+              "uTorrent.exe",
+              "WebTorrent.exe",
+              "WebTorrent Helper.exe",
+              "qbittorrent",
+              "qbittorrent.exe",
+              "DownloadService.exe",
+              "Weiyun.exe",
+              "baidunetdisk.exe"
+            ]
+          }
+        ]
       }
     ],
     "final": "FINAL",
@@ -1971,7 +2013,7 @@
       "type": "api",
       "tag": "sing-box-api",
       "listen": "127.0.0.1",
-      "listen_port": 60021,
+      "listen_port": 60000,
       "dashboard": {
         "enabled": true,
         "path": "ui/sing-box",
@@ -1987,7 +2029,7 @@
       "store_fakeip": true
     },
     "clash_api": {
-      "external_controller": "127.0.0.1:60020",
+      "external_controller": "127.0.0.1:60001",
       "external_ui": "ui/clash",
       "external_ui_download_url": "https://codeload.github.com/MetaCubeX/Yacd-meta/zip/refs/heads/gh-pages",
       "external_ui_download_detour": "DIRECT",

@@ -201,7 +201,11 @@ function downloadOutbound(outbound) {
 }
 
 if (args.rulesVia) {
-  config.route.default_http_client = selectDownloadClient(downloadOutbound(args.rulesVia), 'rulesVia')
+  const client = selectDownloadClient(downloadOutbound(args.rulesVia), 'rulesVia')
+  config.route.default_http_client = client
+  for (const rule of config.route.rule_set) {
+    if (rule.type === 'remote' && rule.http_client === 'client_direct') rule.http_client = client
+  }
 }
 if (args.uiVia) {
   const outbound = downloadOutbound(args.uiVia)

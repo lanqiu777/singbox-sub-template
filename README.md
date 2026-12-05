@@ -9,7 +9,7 @@
    ```text
    https://raw.githubusercontent.com/lanqiu777/singbox-sub-template/main/1.14.x/sing-box.js#name=zh&type=%E7%BB%84%E5%90%88
    ```
-3. 把 Sub-Store 生成的文件链接导入 sing-box。基础配置只开启本机混合代理 `127.0.0.1:60011`。需要 TUN 时，用生成后的配置和系统对应的 TUN 文件一起运行。
+3. 把 Sub-Store 生成的文件链接导入 sing-box。基础配置只开启本机混合代理 `127.0.0.1:57890`。需要 TUN 时，用生成后的配置和系统对应的 TUN 文件一起运行。
 4. 在客户端策略组或网页面板中切换出站。配置会缓存手选结果。
 
 若 Sub-Store 的主机访问 GitHub Raw 不稳定，两个文件地址可以使用同一 CDN，分别填入以下地址。
@@ -25,10 +25,10 @@ https://cdn.jsdelivr.net/gh/lanqiu777/singbox-sub-template@main/1.14.x/sing-box.
 
 | 面板 | 访问地址 | 下载设置 |
 | --- | --- | --- |
-| Clash UI（Yacd-meta） | [127.0.0.1:60020/ui/](http://127.0.0.1:60020/ui/) | `experimental.clash_api.external_ui_download_detour` |
-| sing-box Dashboard | [127.0.0.1:60021/dashboard/](http://127.0.0.1:60021/dashboard/) | `services[].dashboard.http_client` |
+| Clash UI（Yacd-meta） | [127.0.0.1:60001/ui/](http://127.0.0.1:60001/ui/) | `experimental.clash_api.external_ui_download_detour` |
+| sing-box Dashboard | [127.0.0.1:60000/dashboard/](http://127.0.0.1:60000/dashboard/) | `services[].dashboard.http_client` |
 
-两个面板都只监听本机。Yacd-meta 首次打开会提示添加后端，协议选 HTTP，Host 填 `127.0.0.1`，Port 填 `60020`，点「Add」后在已保存后端里选中该地址。sing-box Dashboard 默认识别同源服务，若显示连接表单，URL 用 `http://127.0.0.1:60021`。模板的 Secret 默认留空。
+两个面板都只监听本机。Yacd-meta 首次打开会提示添加后端，协议选 HTTP，Host 填 `127.0.0.1`，Port 填 `60001`，点「Add」后在已保存后端里选中该地址。sing-box Dashboard 默认识别同源服务，若显示连接表单，URL 用 `http://127.0.0.1:60000`。模板的 Secret 默认留空。
 
 模板提供两个共享 HTTP client。`client_direct` 直连并使用本地 DNS 用于下载规则和原生 Dashboard，`client_proxy` 使用 `PROXY` 出站。Clash UI 的下载字段接受的是出站标签。若设备直连 GitHub 下载失败，可在 Sub-Store 脚本地址加 `&uiVia=SELECT` 后重新生成配置并重启。原生 Dashboard 会选用匹配该出口的 HTTP client，Yacd-meta 直接使用该出站。`rulesVia` 单独控制规则集下载。 [Clash API 文档](https://github.com/SagerNet/sing-box/blob/v1.14.7/docs/configuration/experimental/clash-api.md) · [原生 API 文档](https://github.com/SagerNet/sing-box/blob/v1.14.7/docs/configuration/service/api.md)
 
@@ -80,13 +80,15 @@ Gemini、GitHub 等服务组的 `default` 和 `outbounds` 已在 JSON 中写好�
 | [SagerNet sing-geoip](https://api.github.com/repos/SagerNet/sing-geoip/contents?ref=rule-set) | 中国 IP 规则。 |
 | [ACL4SSR Online Full Adblock Plus](https://cdn.jsdelivr.net/gh/ACL4SSR/ACL4SSR@HEAD/Clash/config/ACL4SSR_Online_Full_AdblockPlus.ini) | 分流分类参考。项目的 Clash `.list` 由 SagerNet 和 MetaCubeX 可用的规则集映射。 |
 
-所有远程规则从上游下载，由 sing-box 缓存并按默认一天的周期检查更新。ACL4SSR 中独有的 UnBan 白名单、EasyList/China/EasyPrivacy 条目、中国公司 IP、FCM 专用 IP 以及 URL 路径规则和现有上游分类的覆盖范围有差异。通用私网、广告、遥测、中国 IP 与 Google IP 分别使用对应的上游规则。手动覆盖过旧规则标签的配置，请按当前 `route.rule_set` 更新引用。 [ACL4SSR 规则目录](https://cdn.jsdelivr.net/gh/ACL4SSR/ACL4SSR@HEAD/)
+远程规则默认走 `client_direct`，每 `24h0m0s` 检查更新。没有可用缓存时，先尝试从工作目录读取 `rules/{tag}.srs`，例如 `rules/geosite-openai.srs`。文件缺失时会记录警告并从上游下载。`initial_path` 用来读取你预置的文件。启动后仍可在后台刷新，下载的内容由内核缓存。日志默认级别为 `warn`。ACL4SSR 中独有的 UnBan 白名单、EasyList/China/EasyPrivacy 条目、中国公司 IP、FCM 专用 IP 以及 URL 路径规则和现有上游分类的覆盖范围有差异。通用私网、广告、遥测、中国 IP 与 Google IP 分别使用对应的上游规则。手动覆盖过旧规则标签的配置，请按当前 `route.rule_set` 更新引用。 [ACL4SSR 规则目录](https://cdn.jsdelivr.net/gh/ACL4SSR/ACL4SSR@HEAD/)
 
-服务规则优先引用上游。Codex 和 Claude Code 保留进程条件，NotebookLM 和 Antigravity 从 Gemini 分类里单独分流。Google 共享静态和 API 域名优先走 Google，以保持 Fonts 等资源和 Google 主服务的出口一致。网易云音乐、Microsoft Copilot、Paramount+、Peacock、Crunchyroll 和个别上游未覆盖域名保留简短的路由条件。下载策略使用 BitTorrent 识别、上游下载分类和进程名。 [SagerNet sing-geosite](https://github.com/SagerNet/sing-geosite/tree/rule-set)
+服务规则优先引用上游。Codex、Claude Code 和下载工具的进程列表集中在 `route.rule_set` 的内联规则集，NotebookLM 和 Antigravity 从 Gemini 分类里单独分流。Google 共享静态和 API 域名优先走 Google，以保持 Fonts 等资源和 Google 主服务的出口一致。网易云音乐、Microsoft Copilot、Paramount+、Peacock、Crunchyroll 和个别上游未覆盖域名保留简短的路由条件。下载策略使用 BitTorrent 识别、上游下载分类和进程名。 [SagerNet sing-geosite](https://github.com/SagerNet/sing-geosite/tree/rule-set)
+
+自定义应用匹配可以写成 `type: inline`，或存成含 `version` 和 `rules` 的独立 JSON 文件，经 `rule-set compile` 生成 `.srs`。进程名、进程路径正则、Android 包名和包名正则均可放入规则集。如果包含 `package_name_regex`，源文件使用 `version: 5`。出站、`action`、`inbound` 限制和匹配优先级仍在 `route.rules` 设置。使用本地文件时，规则集声明的 `type` 为 `local`，并配置 `path`。 [Headless Rule](https://sing-box.sagernet.org/configuration/rule-set/headless-rule/) · [源文件格式](https://sing-box.sagernet.org/configuration/rule-set/source-format/)
 
 ## 1.14 配置和校验
 
-基础模板与两个 TUN 文件均声明官方 `$schema`。DNS 使用类型化服务和 1.14 识别的 `preferred_by`，让 hosts 和 mDNS 优先用本地解析。FakeIP 的 `query_type` 规则限定在 `tun-in`。规则下载使用共享 `http_clients` 和 `route.default_http_client`。DNS 超时已显式配置，FakeIP 映射可持久化。通用 `stack` 字段由内核选择默认值，配置同时兼容 1.14.7 的 schema 与在线 schema。 [1.14.7 官方配置](https://github.com/SagerNet/sing-box/tree/v1.14.7/docs/configuration) · [1.14 迁移说明](https://github.com/SagerNet/sing-box/blob/v1.14.7/docs/migration.md)
+基础模板与两个 TUN 文件均声明官方 `$schema`。DNS 使用类型化服务和 1.14 识别的 `preferred_by`，让 hosts 和 mDNS 优先用本地解析。FakeIP 的 `query_type` 规则限定在 `tun-in`。规则下载通过 `route.rule_set[].http_client` 引用共享客户端，`route.default_http_client` 用于没有单独指定客户端的规则集。DNS 超时已显式配置，FakeIP 映射可持久化。通用 `stack` 字段由内核选择默认值，配置同时兼容 1.14.7 的 schema 与在线 schema。 [1.14.7 官方配置](https://github.com/SagerNet/sing-box/tree/v1.14.7/docs/configuration) · [1.14 迁移说明](https://github.com/SagerNet/sing-box/blob/v1.14.7/docs/migration.md)
 
 安装 Python 的 `jsonschema` 后，下面的命令会用官方在线 schema 和固定到 1.14.7 的官方 schema 检查三份 JSON。也可传入 Sub-Store 输出路径。
 
