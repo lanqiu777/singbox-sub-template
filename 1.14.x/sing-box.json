@@ -112,9 +112,24 @@
   },
   "http_clients": [
     {
-      "tag": "rule-download",
+      "tag": "client_direct",
+      "engine": "go",
+      "version": 2,
       "domain_resolver": "bootstrap",
-      "connect_timeout": "15s"
+      "connect_timeout": "15s",
+      "stream_receive_window": "1 MB",
+      "connection_receive_window": "1 MB",
+      "max_concurrent_streams": 4
+    },
+    {
+      "tag": "client_proxy",
+      "engine": "go",
+      "version": 2,
+      "detour": "PROXY",
+      "connect_timeout": "10s",
+      "stream_receive_window": "1 MB",
+      "connection_receive_window": "1 MB",
+      "max_concurrent_streams": 4
     }
   ],
   "inbounds": [
@@ -7002,8 +7017,23 @@
     ],
     "final": "FINAL",
     "default_domain_resolver": "bootstrap",
-    "default_http_client": "rule-download"
+    "default_http_client": "client_direct"
   },
+  "services": [
+    {
+      "type": "api",
+      "tag": "sing-box-api",
+      "listen": "127.0.0.1",
+      "listen_port": 60021,
+      "dashboard": {
+        "enabled": true,
+        "path": "ui/sing-box",
+        "download_url": "https://codeload.github.com/SagerNet/sing-box-dashboard/zip/refs/heads/gh-pages",
+        "http_client": "client_direct",
+        "update_interval": "24h"
+      }
+    }
+  ],
   "experimental": {
     "cache_file": {
       "enabled": true,
@@ -7011,6 +7041,9 @@
     },
     "clash_api": {
       "external_controller": "127.0.0.1:60020",
+      "external_ui": "ui/clash",
+      "external_ui_download_url": "https://codeload.github.com/MetaCubeX/Yacd-meta/zip/refs/heads/gh-pages",
+      "external_ui_download_detour": "DIRECT",
       "default_mode": "Rule"
     }
   }

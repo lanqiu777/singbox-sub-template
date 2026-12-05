@@ -10,7 +10,7 @@
    https://raw.githubusercontent.com/lanqiu777/singbox-sub-template/main/1.14.x/sing-box.js#name=zh&type=%E7%BB%84%E5%90%88
    ```
 3. 把 Sub-Store 生成的文件链接导入 sing-box。基础配置只开启本机混合代理 `127.0.0.1:60011`。需要 TUN 时，用生成后的配置和系统对应的 TUN 文件一起运行。
-4. 在客户端策略组中切换出站。桌面端可接入本机 Clash API `127.0.0.1:60020`。配置会缓存手选结果。
+4. 在客户端策略组或网页面板中切换出站。配置会缓存手选结果。
 
 若 Sub-Store 的主机访问 GitHub Raw 不稳定，两个文件地址可以使用同一 CDN，分别填入以下地址。
 
@@ -18,6 +18,19 @@
 https://cdn.jsdelivr.net/gh/lanqiu777/singbox-sub-template@main/1.14.x/sing-box.json
 https://cdn.jsdelivr.net/gh/lanqiu777/singbox-sub-template@main/1.14.x/sing-box.js#name=zh&type=%E7%BB%84%E5%90%88
 ```
+
+## 网页管理面板
+
+| 面板 | 访问地址 | 下载设置 |
+| --- | --- | --- |
+| Clash UI（Yacd-meta） | [127.0.0.1:60020/ui/](http://127.0.0.1:60020/ui/) | `experimental.clash_api.external_ui_download_detour` |
+| sing-box Dashboard | [127.0.0.1:60021/dashboard/](http://127.0.0.1:60021/dashboard/) | `services[].dashboard.http_client` |
+
+两个面板都只监听本机。Yacd-meta 首次打开会提示添加后端，协议选 HTTP，Host 填 `127.0.0.1`，Port 填 `60020`，点「Add」后在已保存后端里选中该地址。sing-box Dashboard 默认识别同源服务，若显示连接表单，URL 用 `http://127.0.0.1:60021`。模板的 Secret 默认留空。
+
+模板提供两个共享 HTTP client。`client_direct` 直连并使用本地 DNS 用于下载规则和原生 Dashboard，`client_proxy` 使用 `PROXY` 出站。Clash UI 的下载字段接受的是出站标签。若设备直连 GitHub 下载失败，可在 Sub-Store 脚本地址加 `&uiVia=SELECT` 后重新生成配置并重启。原生 Dashboard 会选用匹配该出口的 HTTP client，Yacd-meta 直接使用该出站。`rulesVia` 单独控制规则集下载。 [Clash API 文档](https://github.com/SagerNet/sing-box/blob/v1.14.7/docs/configuration/experimental/clash-api.md) · [原生 API 文档](https://github.com/SagerNet/sing-box/blob/v1.14.7/docs/configuration/service/api.md)
+
+首次启动要写入工作目录下的 `ui/clash` 和 `ui/sing-box`，可以用 CLI 的 `-D` 指定可写的工作目录。如果网页返回 404，先确认访问正确端口和路径，再看日志里是否有 `download external ui error` 或 `update dashboard`，并检查对应目录根部有没有 `index.html`。如果自动下载失败，可以在能访问 GitHub 的设备下载 ZIP，把归档最外层目录中的内容解压到对应位置，使 `index.html` 和 `assets` 直接位于面板目录。目录里已有不完整文件时，可先把旧目录改名保留，再用空目录重试。 [Yacd-meta ZIP](https://codeload.github.com/MetaCubeX/Yacd-meta/zip/refs/heads/gh-pages) · [sing-box Dashboard ZIP](https://codeload.github.com/SagerNet/sing-box-dashboard/zip/refs/heads/gh-pages)
 
 ## 按需启用 TUN
 
@@ -51,7 +64,8 @@ Gemini、GitHub 等服务组的 `default` 和 `outbounds` 已在 JSON 中写好�
 | `maxAuto=60` | 限制全局和 Google 测速节点数，默认 `all`。 |
 | `maxRegionAuto=15` | 每个地区或汇总组的测速上限，默认 15。设为 `all` 可测速全部。手选组保留全部节点。 |
 | `banAd=0`、`banProgramAd=0`、`easyList=0`、`easyPrivacy=0` | 分别关闭广告、应用净化、两套 EasyList、隐私规则。EasyList 和隐私表较大，可按设备内存取舍。 |
-| `rulesVia=SELECT` | 用指定策略组下载规则集。默认直连下载。首次启动时需要确保该策略组的节点能访问规则源。 |
+| `rulesVia=SELECT` | 用指定策略组下载规则集，默认直连。 |
+| `uiVia=SELECT` | 用指定策略组下载两个网页面板，默认直连。也可用 `PROXY` 或有节点的地区组。 |
 | `aclCDN=1` | ACL4SSR 二进制改用 jsDelivr 下载。 |
 
 ## 规则来源与更新

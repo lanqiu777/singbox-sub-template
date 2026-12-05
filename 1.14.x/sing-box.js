@@ -210,11 +210,27 @@ if (String(args.aclCDN) === '1') {
     }
   }
 }
-if (args.rulesVia && args.rulesVia !== 'DIRECT') {
-  const group = placeholders.get(args.rulesVia)
+const downloadClients = new Map([['DIRECT', 'client_direct'], ['PROXY', 'client_proxy']])
+function selectDownloadClient(outbound, parameter) {
+  const group = placeholders.get(outbound)
   if (!group || group.tag === noNodes || group.outbounds?.every(tag => tag === noNodes)) {
-    throw new Error(`规则集下载出站不可用：${args.rulesVia}`)
+    throw new Error(`${parameter} 的下载出站不可用：${outbound}`)
   }
-  config.http_clients.find(client => client.tag === 'rule-download').detour = args.rulesVia
+  if (!downloadClients.has(outbound)) {
+    const proxy = config.http_clients.find(client => client.tag === 'client_proxy')
+    const tag = `client_proxy_${outbound}`
+    config.http_clients.push({ ...proxy, tag, detour: outbound })
+    downloadClients.set(outbound, tag)
+  }
+  return downloadClients.get(outbound)
+}
+
+if (args.rulesVia) {
+  config.route.default_http_client = selectDownloadClient(args.rulesVia, 'rulesVia')
+}
+if (args.uiVia) {
+  const client = selectDownloadClient(args.uiVia, 'uiVia')
+  config.experimental.clash_api.external_ui_download_detour = args.uiVia
+  config.services.find(service => service.tag === 'sing-box-api').dashboard.http_client = client
 }
 $content = JSON.stringify(config, null, 2)
