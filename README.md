@@ -41,8 +41,8 @@ https://cdn.jsdelivr.net/gh/lanqiu777/singbox-sub-template@main/1.14.x/sing-box.
 | 策略组 | 默认和可调选项 |
 | --- | --- |
 | `AUTO` / `SELECT` | 全局测速 / 从订阅的全部节点中手选，对应参考配置的 `all-auto` / `all`。普通代理和无匹配流量默认跟随 `AUTO`。 |
-| 地区测速和手选 | 65 个国家或地区各有一对 `-AUTO` / `-SELECT`，另有亚太、欧洲、美洲、中东、非洲和未识别地区汇总。名称支持旗帜、常见缩写、中文、城市名；`HK → JP` 优先识别右侧出口。 |
-| `Google` | 默认走 `Google-AUTO`。也可固定到 `US-SELECT`、`JP-SELECT`、`SG-SELECT` 或其他地区手选。Google 登录、API、Fonts、`gstatic.com`、`googleusercontent.com`、reCAPTCHA、Play 都纳入路由。FCM 和 Google CN 可单独切换，默认跟随 Google。 |
+| 地区测速和手选 | 香港 `hk`、台湾 `tw`、日本 `jp`、新加坡 `sg`、美国 `us` 和其他 `other`。每组同名标签用于手选，`-auto` 用于测速。其余地区和未识别的节点归入 `other`。中转标签按最后一个箭头后的出口归组。 |
+| `Google` | 默认走 `Google-AUTO`。也可固定到 `us`、`jp`、`sg` 或其他地区手选。Google 登录、API、Fonts、`gstatic.com`、`googleusercontent.com`、reCAPTCHA、Play 都纳入路由。FCM 和 Google CN 可单独切换，默认跟随 Google。 |
 | `Gemini` / `Google-AI-Tools` | Gemini、AI Studio、Generative Language API 单独匹配。NotebookLM、Antigravity 和相关 Cloud Code API 可单独调整。默认与 Google 共用出口，涵盖登录和静态资源。 |
 | `OpenAI` / `Codex` | Codex CLI 在可识别进程且目的地匹配 OpenAI 时用独立规则。ChatGPT 网页 Codex 与 ChatGPT 共用域名，走 `OpenAI`。两组默认共用出口，保持登录与 API 一致。 |
 | `Claude` / `Claude-Code` | Claude Code CLI 在可识别进程且目的地匹配 Anthropic 时独立分流，`code.claude.com` 也有专门规则。共用网页或 API 域名、进程不可见时按 `Claude` 路由。 |
@@ -51,7 +51,7 @@ https://cdn.jsdelivr.net/gh/lanqiu777/singbox-sub-template@main/1.14.x/sing-box.
 | `Microsoft` / `Apple` | 默认 `DIRECT`。Bing、OneDrive、Apple Intelligence、Apple TV+ 有各自的选择组。Codex、Copilot、Gemini 等具体 AI 先于通用厂商规则匹配。 |
 | ACL4SSR 其他分类 | 保留局域网直连、广告与遥测拦截、Steam 中国、游戏平台、网易云音乐、Telegram、国内外域名、下载和 CN GeoIP 的策略入口。对应上游见下方说明。 |
 
-Gemini、GitHub 等服务组的 `default` 和 `outbounds` 已在 JSON 中写好。每个服务都能直接选任意地区测速或手选，也能用全局策略或直连。例如可以同时配置 `Gemini → JP-AUTO`、`GitHub → SG-SELECT`、`Codex → US-SELECT`。Sub-Store 脚本填入各组的节点成员，并保留服务组的默认值和选项。没有匹配节点的地区只显示 `NO-NODES`，选中时连接会被拒绝。 [1.13 分组参考](https://gist.githubusercontent.com/ambiguous-pointer/d8a563147b2bec8fc35a1ab607f0bfed/raw/d80d99016e2ffeb2875d6c481f4223ecfbb3eaec/config.json)
+Gemini、GitHub 等服务组的 `default` 和 `outbounds` 已在 JSON 中写好。每个服务都能直接选任意地区测速或手选，也能用全局策略或直连。例如可以同时配置 `Gemini → jp-auto`、`GitHub → sg`、`Codex → us`。Sub-Store 脚本填入各组的节点成员，并保留服务组的默认值和选项。没有匹配节点的地区只显示 `NO-NODES`，选中时连接会被拒绝。升级后可以在客户端重新选择已改名的地区组，`rulesVia` 和 `uiVia` 仍接受保留地区的旧参数名。 [1.13 分组参考](https://gist.githubusercontent.com/ambiguous-pointer/d8a563147b2bec8fc35a1ab607f0bfed/raw/d80d99016e2ffeb2875d6c481f4223ecfbb3eaec/config.json)
 
 所有测速组使用 `https://www.gstatic.com/generate_204`。Google 测速组把常用候选地区排在前面，并设置更长的间隔和更大的延迟容差。测速只能判断探针延迟，Google 登录状态、节点 IP 信誉、Gemini 地区资格及流媒体解锁需要用实际服务验证。Google 出现反复登录或静态资源失败时，先固定 `Google` 出口，并检查 `Gemini`、`YouTube`、`Google-FCM`、`Google-CN` 是否仍跟随它。TUN 的 A/AAAA 查询使用 FakeIP 保留域名。Google 相关的真实地址查询使用经 Google 策略发出的 DoH。
 
@@ -62,7 +62,7 @@ Gemini、GitHub 等服务组的 `default` 和 `outbounds` 已在 JSON 中写好�
 | 参数 | 作用 |
 | --- | --- |
 | `maxAuto=60` | 限制全局和 Google 测速节点数，默认 `all`。 |
-| `maxRegionAuto=15` | 每个地区或汇总组的测速上限，默认 15。设为 `all` 可测速全部。手选组保留全部节点。 |
+| `maxRegionAuto=15` | 每个地区组的测速上限，默认 15。设为 `all` 可测速全部。手选组保留全部节点。 |
 | `banAd=0`、`banProgramAd=0`、`easyList=0`、`easyPrivacy=0` | 分别关闭基础广告、中国应用广告与遥测、扩展广告、遥测规则。沿用旧参数名，下载的是 SagerNet 对应分类。 |
 | `rulesVia=SELECT` | 用指定策略组下载规则集，默认直连。 |
 | `uiVia=SELECT` | 用指定策略组下载两个网页面板，默认直连。也可用 `PROXY` 或有节点的地区组。 |
