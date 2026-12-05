@@ -63,11 +63,17 @@ Gemini、GitHub 等服务组的 `default` 和 `outbounds` 已在 JSON 中写好�
 
 | 参数 | 作用 |
 | --- | --- |
+| `dedup=1` | 按完整连接配置去重，保留第一项。重名但协议、认证、传输、TLS 或前置出站不同的节点仍可保留。默认关闭。 |
+| `excludeInsecure=1` | 排除跳过 TLS 证书校验的节点（`tls.insecure: true`，例如订阅中的 `skip-cert-verify: true`），以及依赖它们作为前置出站的节点。普通无 TLS 节点继续保留。默认关闭。 |
+| `sourceSuffix=subscription` | 节点名追加原始子订阅名。有显示名时优先使用显示名，也可简写为 `sourceSuffix=1`。使用 `sourceSuffix=collection` 可改为追加组合订阅名。默认关闭。 |
+| `suffixSep=%20%7C%20` | 自定义来源后缀分隔符。默认显示为 `节点名 \| 来源`。 |
 | `maxAuto=60` | 限制全局和 Google 测速节点数，默认 `all`。 |
 | `maxRegionAuto=15` | 每个地区组的测速上限，默认 15。设为 `all` 可测速全部。手选组保留全部节点。 |
 | `banAd=0`、`banProgramAd=0`、`easyList=0`、`easyPrivacy=0` | 分别关闭基础广告、中国应用广告与遥测、扩展广告、遥测规则。沿用旧参数名，下载的是 SagerNet 对应分类。 |
 | `rulesVia=SELECT` | 用指定策略组下载规则集，默认直连。 |
 | `uiVia=SELECT` | 用指定策略组下载两个网页面板，默认直连。也可用 `PROXY` 或有节点的地区组。 |
+
+例如，给组合订阅追加 `&dedup=1&excludeInsecure=1&sourceSuffix=subscription`。地区与 Netflix 标签仍按原节点名识别。来源后缀使用 Sub-Store 的内部节点元数据，组合中缺少子订阅元数据的节点保留原名。 [Sub-Store 参数说明](https://github.com/sub-store-org/Sub-Store/wiki/链接参数说明)
 
 ## 规则来源与更新
 

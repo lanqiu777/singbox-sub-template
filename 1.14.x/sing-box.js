@@ -10,8 +10,61 @@ if (!collections.includes(kind) && !subscriptions.includes(kind)) {
 }
 const type = collections.includes(kind) ? 'collection' : 'subscription'
 
+const enabled = value => /^(1|true|on)$/i.test(String(value ?? '').trim())
+const excludeInsecure = enabled(args.excludeInsecure)
+const deduplicate = enabled(args.dedup)
+const suffixOption = String(args.sourceSuffix ?? '0').trim().toLowerCase()
+const suffixMode = enabled(suffixOption) || ['sub', 'subscription'].includes(suffixOption)
+  ? 'subscription' : suffixOption
+if (!['', '0', 'false', 'off', 'subscription', 'collection'].includes(suffixMode)) {
+  throw new Error('sourceSuffix 应为 0、subscription 或 collection')
+}
+const suffixSeparator = String(args.suffixSep ?? ' | ')
+const sourceNames = []
+
+async function loadArtifact() {
+  if (suffixMode !== 'subscription' && suffixMode !== 'collection') {
+    return produceArtifact({ name, type, platform: 'sing-box' })
+  }
+  if (typeof ProxyUtils === 'undefined' || typeof ProxyUtils.produce !== 'function') {
+    throw new Error('sourceSuffix 需要支持 ProxyUtils.produce 的 Sub-Store 版本')
+  }
+  const original = await produceArtifact({ name, type, platform: 'JSON', produceType: 'internal' })
+  const proxies = typeof original === 'string' ? JSON.parse(original) : original
+  if (!Array.isArray(proxies)) throw new Error('Sub-Store 没有返回带来源信息的节点列表')
+
+  // Temporary names survive conversion, including generated ShadowTLS outbounds.
+  const tokenByName = new Map()
+  const named = proxies.map((proxy, index) => {
+    const originalName = String(proxy.name || `${proxy.type} ${proxy.server}:${proxy.port}`)
+    const label = suffixMode === 'subscription'
+      ? proxy._subDisplayName || proxy._subName || (type === 'subscription' ? name : '')
+      : proxy._collectionDisplayName || proxy._collectionName || (type === 'collection' ? name : '')
+    sourceNames.push({ name: originalName, label: String(label).trim() })
+    const token = `__substore_source_${index}__`
+    if (!tokenByName.has(originalName)) tokenByName.set(originalName, token)
+    return { ...proxy, name: token }
+  })
+  for (const proxy of named) {
+    for (const field of ['dialer-proxy', 'underlying-proxy', 'detour']) {
+      const token = tokenByName.get(proxy[field])
+      if (token) proxy[field] = token
+    }
+  }
+  return ProxyUtils.produce(named, 'sing-box')
+}
+
+function displayName(tag) {
+  if (!sourceNames.length) return { original: tag, label: tag }
+  const match = /^__substore_source_(\d+)__(.*)$/s.exec(tag)
+  const source = match && sourceNames[Number(match[1])]
+  if (!source) return { original: tag, label: tag }
+  const original = source.name + match[2]
+  return { original, label: source.label ? original + suffixSeparator + source.label : original }
+}
+
 const config = JSON.parse($content)
-const artifact = await produceArtifact({ name, type, platform: 'sing-box' })
+const artifact = await loadArtifact()
 const source = typeof artifact === 'string' ? JSON.parse(artifact) : artifact
 if (!source || (!Array.isArray(source.outbounds) && !Array.isArray(source.endpoints))) {
   throw new Error('Sub-Store 没有返回 sing-box 节点或端点')
@@ -111,11 +164,13 @@ const inputEndpoints = (source.endpoints ?? []).filter(node => node?.type && nod
 const nodes = [...inputOutbounds, ...inputEndpoints].filter(node => !serverEndpoints.has(node.type))
 if (!nodes.length) throw new Error('订阅或组合没有可用的 sing-box 代理节点')
 
-const existingTags = new Set([...reserved, ...nodes.map(({ tag }) => tag)])
+const names = nodes.map(node => displayName(node.tag))
+const existingTags = new Set([...reserved, ...names.map(({ label }) => label)])
 const assigned = new Set(reserved)
 const firstTag = new Map()
 const copies = nodes.map((node, index) => {
-  let tag = node.tag
+  const { original, label } = names[index]
+  let tag = label
   if (assigned.has(tag)) {
     let suffix = 2
     while (existingTags.has(`${tag} (${suffix})`)) suffix++
@@ -125,21 +180,88 @@ const copies = nodes.map((node, index) => {
   assigned.add(tag)
   if (!firstTag.has(node.tag)) firstTag.set(node.tag, tag)
   return {
-    tag, region: regionOf(node.tag),
+    tag, original, region: regionOf(original),
     endpoint: index >= inputOutbounds.length || clientEndpoints.has(node.type),
     outbound: { ...node, tag },
   }
 })
 
 const directTags = new Set((source.outbounds ?? []).filter(node => node?.type === 'direct').map(node => node.tag))
+const missingDetours = new Map()
 for (const { outbound } of copies) {
   if (!outbound.detour) continue
   if (firstTag.has(outbound.detour)) outbound.detour = firstTag.get(outbound.detour)
   else if (directTags.has(outbound.detour)) delete outbound.detour
-  else throw new Error(`节点 ${outbound.tag} 的前置出站 ${outbound.detour} 不在订阅节点中`)
+  else missingDetours.set(outbound.tag, outbound.detour)
 }
 
-const all = copies.map(({ tag }) => tag)
+function removeInsecure(pool) {
+  const rejected = new Set()
+  const dependents = new Map()
+  for (const { tag, outbound } of pool) {
+    if (outbound.tls?.insecure === true && outbound.tls.enabled !== false) rejected.add(tag)
+    if (outbound.detour) {
+      if (!dependents.has(outbound.detour)) dependents.set(outbound.detour, [])
+      dependents.get(outbound.detour).push(tag)
+    }
+  }
+  for (const tag of rejected) {
+    for (const dependent of dependents.get(tag) ?? []) rejected.add(dependent)
+  }
+  return pool.filter(({ tag }) => !rejected.has(tag))
+}
+
+function removeDuplicates(pool) {
+  const byTag = new Map(pool.map(copy => [copy.tag, copy]))
+  const identities = new Map()
+  const identityBySettings = new Map()
+  const resolving = new Set()
+
+  function identity(copy) {
+    if (identities.has(copy.tag)) return identities.get(copy.tag)
+    if (resolving.has(copy.tag)) throw new Error(`节点 ${copy.tag} 的前置出站形成循环`)
+    resolving.add(copy.tag)
+    const { tag, detour, ...settings } = copy.outbound
+    const upstream = byTag.get(detour)
+    const key = JSON.stringify([copy.endpoint, upstream ? identity(upstream) : detour, settings], (_, value) =>
+      value && typeof value === 'object' && !Array.isArray(value)
+        ? Object.fromEntries(Object.keys(value).sort().map(field => [field, value[field]]))
+        : value)
+    if (!identityBySettings.has(key)) identityBySettings.set(key, identityBySettings.size)
+    const id = identityBySettings.get(key)
+    identities.set(tag, id)
+    resolving.delete(tag)
+    return id
+  }
+
+  const firstByIdentity = new Map()
+  const duplicates = new Map()
+  const retained = pool.filter(copy => {
+    const id = identity(copy)
+    if (firstByIdentity.has(id)) {
+      duplicates.set(copy.tag, firstByIdentity.get(id))
+      return false
+    }
+    firstByIdentity.set(id, copy.tag)
+    return true
+  })
+  for (const { outbound } of retained) {
+    const alternate = duplicates.get(outbound.detour)
+    if (alternate) outbound.detour = alternate
+  }
+  return retained
+}
+
+let active = excludeInsecure ? removeInsecure(copies) : copies
+if (!active.length) throw new Error('excludeInsecure 已排除全部可用节点')
+for (const { tag } of active) {
+  if (missingDetours.has(tag)) {
+    throw new Error(`节点 ${tag} 的前置出站 ${displayName(missingDetours.get(tag)).original} 不在订阅节点中`)
+  }
+}
+if (deduplicate) active = removeDuplicates(active)
+
+const all = active.map(({ tag }) => tag)
 const limit = autoLimit('maxAuto')
 const regionalLimit = autoLimit('maxRegionAuto')
 
@@ -152,17 +274,19 @@ function fillPool(tag, pool, max = Infinity) {
 fillPool('AUTO', all, limit)
 fillPool('SELECT', all)
 for (const region of regionalTags) {
-  const pool = copies.filter(node => node.region === region).map(({ tag }) => tag)
+  const pool = active.filter(node => node.region === region).map(({ tag }) => tag)
   fillPool(`${region}-auto`, pool, regionalLimit)
   fillPool(region, pool)
 }
 const googleRegions = new Set(['us', 'jp', 'sg', 'tw'])
-const preferred = copies.filter(({ region }) => googleRegions.has(region)).map(({ tag }) => tag)
+const preferred = active.filter(({ region }) => googleRegions.has(region)).map(({ tag }) => tag)
 fillPool('Google-AUTO', [...new Set([...preferred, ...all])], limit)
-fillPool('Netflix-SELECT', all.filter(tag => /netflix|奈飞|奈飛|(?:^|[^a-z])nf(?:$|[^a-z])/i.test(tag)))
+fillPool('Netflix-SELECT', active
+  .filter(({ original }) => /netflix|奈飞|奈飛|(?:^|[^a-z])nf(?:$|[^a-z])/i.test(original))
+  .map(({ tag }) => tag))
 
-config.outbounds.push(...copies.filter(node => !node.endpoint).map(({ outbound }) => outbound))
-config.endpoints = copies.filter(node => node.endpoint).map(({ outbound }) => outbound)
+config.outbounds.push(...active.filter(node => !node.endpoint).map(({ outbound }) => outbound))
+config.endpoints = active.filter(node => node.endpoint).map(({ outbound }) => outbound)
 
 const blockControls = {
   banAd: ['geosite-category-ads'],
