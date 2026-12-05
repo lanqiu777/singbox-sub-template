@@ -56,9 +56,52 @@ function autoLimit(key) {
 }
 
 const regionalTags = [...regions.map(({ tag }) => tag), 'other']
+const noNodes = 'NO-NODES'
+const legacyRegionAliases = new Map(regionalTags.flatMap(tag => [
+  [`${tag.toUpperCase()}-SELECT`, tag],
+  [`${tag.toUpperCase()}-AUTO`, `${tag}-auto`],
+]))
+
+function migrateRegionalGroups(outbounds) {
+  const byTag = new Map(outbounds.map(group => [group.tag, group]))
+  const currentTags = [...legacyRegionAliases.values()]
+  const missing = currentTags.find(tag => !byTag.has(tag))
+  if (!missing) return outbounds
+
+  // Sub-Store can cache the template and its script separately.
+  const oldGroup = /^(?:[A-Z]{2}|APAC|AMERICAS|EUROPE|MIDDLE-EAST|AFRICA|OTHER)-(?:SELECT|AUTO)$/
+  const legacyPools = new Set(outbounds
+    .filter(group => oldGroup.test(group.tag) &&
+      group.outbounds?.length === 1 && group.outbounds[0] === noNodes)
+    .map(group => group.tag))
+  if (![...legacyRegionAliases.keys()].every(tag => legacyPools.has(tag))) {
+    throw new Error(`模板缺少节点组：${missing}。请用同一提交版本的 sing-box.json 和 sing-box.js。`)
+  }
+
+  const services = outbounds.filter(group => !legacyPools.has(group.tag) && !currentTags.includes(group.tag))
+  for (const group of services) {
+    if (!group.outbounds?.some(tag => legacyPools.has(tag))) continue
+    const options = group.outbounds.filter(tag => !legacyPools.has(tag))
+    for (const [oldTag, tag] of legacyRegionAliases) {
+      if (group.outbounds.includes(oldTag)) options.push(tag)
+    }
+    if (legacyPools.has(group.default)) {
+      group.default = legacyRegionAliases.get(group.default) ??
+        (group.default.endsWith('-AUTO') ? 'other-auto' : 'other')
+      options.push(group.default)
+    }
+    group.outbounds = [...new Set(options)]
+  }
+
+  const pools = Array.from(legacyRegionAliases, ([oldTag, tag]) => ({
+    ...(byTag.get(tag) ?? byTag.get(oldTag)), tag,
+  }))
+  return [...services, ...pools]
+}
+
+config.outbounds = migrateRegionalGroups(config.outbounds)
 const placeholders = new Map(config.outbounds.map(group => [group.tag, group]))
 const reserved = new Set(placeholders.keys())
-const noNodes = 'NO-NODES'
 
 const structure = new Set(['selector', 'urltest', 'direct', 'bridge', 'block', 'dns', 'bypass'])
 const clientEndpoints = new Set(['wireguard', 'tailscale', 'openconnect', 'openvpn-client', 'masque-client'])
@@ -154,8 +197,7 @@ function selectDownloadClient(outbound, parameter) {
 }
 
 function downloadOutbound(outbound) {
-  const legacy = /^(HK|TW|JP|SG|US|OTHER)-(AUTO|SELECT)$/.exec(outbound)
-  return legacy ? legacy[1].toLowerCase() + (legacy[2] === 'AUTO' ? '-auto' : '') : outbound
+  return legacyRegionAliases.get(outbound) ?? outbound
 }
 
 if (args.rulesVia) {

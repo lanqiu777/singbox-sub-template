@@ -19,6 +19,8 @@ https://cdn.jsdelivr.net/gh/lanqiu777/singbox-sub-template@main/1.14.x/sing-box.
 https://cdn.jsdelivr.net/gh/lanqiu777/singbox-sub-template@main/1.14.x/sing-box.js#name=zh&type=%E7%BB%84%E5%90%88
 ```
 
+如果预览提示「模板缺少节点组」，检查远程 JSON 和脚本是否从同一版本下载。取用同一 Git 提交的两个 Raw 链接可以避开分别缓存的 `main` 或 CDN 文件。保持脚本链接末尾的 `#name=…&type=…` 参数。
+
 ## 网页管理面板
 
 | 面板 | 访问地址 | 下载设置 |
