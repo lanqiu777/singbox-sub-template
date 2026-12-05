@@ -59,8 +59,7 @@
       },
       {
         "rule_set": [
-          "site/private",
-          "acl/LocalAreaNetwork"
+          "geosite-private"
         ],
         "action": "route",
         "server": "bootstrap"
@@ -82,25 +81,31 @@
         "server": "FakeIP"
       },
       {
-        "rule_set": [
-          "local/google-essential",
-          "local/gemini",
-          "local/google-ai-tools",
-          "local/youtube",
-          "site/google",
-          "site/google-play",
-          "site/google-gemini",
-          "site/youtube",
-          "site/googlefcm",
-          "acl/GoogleCN"
+        "type": "logical",
+        "mode": "or",
+        "rules": [
+          {
+            "rule_set": [
+              "geosite-google",
+              "geosite-google-play",
+              "geosite-google-gemini",
+              "geosite-youtube",
+              "geosite-googlefcm",
+              "geosite-google@cn"
+            ]
+          },
+          {
+            "domain_suffix": [
+              "googleweblight.com"
+            ]
+          }
         ],
         "action": "route",
         "server": "Google-DNS"
       },
       {
         "rule_set": [
-          "site/cn",
-          "acl/ChinaDomain"
+          "geosite-cn"
         ],
         "action": "route",
         "server": "CN-DNS"
@@ -5735,7 +5740,8 @@
           "http",
           "tls",
           "quic",
-          "dns"
+          "dns",
+          "bittorrent"
         ],
         "timeout": "500ms"
       },
@@ -5752,8 +5758,7 @@
       },
       {
         "rule_set": [
-          "acl/LocalAreaNetwork",
-          "site/private"
+          "geosite-private"
         ],
         "action": "route",
         "outbound": "DIRECT"
@@ -5765,20 +5770,6 @@
       },
       {
         "clash_mode": "Direct",
-        "action": "route",
-        "outbound": "DIRECT"
-      },
-      {
-        "domain": [
-          "dl.google.com"
-        ],
-        "action": "route",
-        "outbound": "Google-CN"
-      },
-      {
-        "rule_set": [
-          "acl/UnBan"
-        ],
         "action": "route",
         "outbound": "DIRECT"
       },
@@ -5800,8 +5791,7 @@
           },
           {
             "rule_set": [
-              "site/openai",
-              "acl/OpenAi"
+              "geosite-openai"
             ]
           }
         ],
@@ -5822,8 +5812,7 @@
           },
           {
             "rule_set": [
-              "site/anthropic",
-              "local/claude"
+              "geosite-anthropic"
             ]
           }
         ],
@@ -5831,426 +5820,538 @@
         "outbound": "Claude-Code"
       },
       {
-        "rule_set": [
-          "local/claude-code"
+        "domain": [
+          "code.claude.com"
         ],
         "action": "route",
         "outbound": "Claude-Code"
       },
       {
-        "rule_set": [
-          "local/google-ai-tools"
+        "type": "logical",
+        "mode": "and",
+        "rules": [
+          {
+            "rule_set": [
+              "geosite-google-gemini"
+            ]
+          },
+          {
+            "domain_keyword": [
+              "antigravity",
+              "notebooklm",
+              "cloudcode-pa"
+            ]
+          }
         ],
         "action": "route",
         "outbound": "Google-AI-Tools"
       },
       {
         "rule_set": [
-          "site/google-gemini",
-          "local/gemini"
+          "geosite-google-gemini"
         ],
         "action": "route",
         "outbound": "Gemini"
       },
       {
         "rule_set": [
-          "site/youtube",
-          "acl/YouTube",
-          "local/youtube"
+          "geosite-youtube"
         ],
         "action": "route",
         "outbound": "YouTube"
       },
       {
         "rule_set": [
-          "site/googlefcm",
-          "acl/GoogleFCM"
+          "geosite-googlefcm"
         ],
         "action": "route",
         "outbound": "Google-FCM"
       },
       {
-        "rule_set": [
-          "local/google-essential"
+        "type": "logical",
+        "mode": "and",
+        "rules": [
+          {
+            "rule_set": [
+              "geosite-google",
+              "geosite-google-play"
+            ]
+          },
+          {
+            "domain_suffix": [
+              "gstatic.com",
+              "googleapis.com",
+              "googleusercontent.com",
+              "ggpht.com",
+              "pki.goog",
+              "recaptcha.net"
+            ]
+          }
         ],
         "action": "route",
         "outbound": "Google"
       },
       {
         "rule_set": [
-          "acl/BanAD"
+          "geosite-category-ads"
         ],
         "action": "reject"
       },
       {
         "rule_set": [
-          "acl/BanProgramAD"
+          "geosite-category-ads-and-telemetry@cn"
         ],
         "action": "reject"
       },
       {
         "rule_set": [
-          "acl/BanEasyList",
-          "acl/BanEasyListChina"
+          "geosite-category-ads-all@ads",
+          "geosite-cn@ads"
         ],
         "action": "reject"
       },
       {
         "rule_set": [
-          "acl/BanEasyPrivacy"
+          "geosite-category-telemetry"
         ],
         "action": "reject"
       },
       {
         "rule_set": [
-          "acl/SteamCN"
+          "geosite-steam@cn"
         ],
         "action": "route",
         "outbound": "Steam-CN"
       },
       {
         "rule_set": [
-          "site/github-copilot",
-          "local/github-copilot"
+          "geosite-github-copilot"
         ],
         "action": "route",
         "outbound": "GitHub-Copilot"
       },
       {
-        "rule_set": [
-          "local/copilot"
+        "domain": [
+          "sydney.bing.com"
+        ],
+        "domain_suffix": [
+          "copilot.microsoft.com",
+          "copilot.cloud.microsoft"
         ],
         "action": "route",
         "outbound": "Copilot"
       },
       {
         "rule_set": [
-          "site/openai",
-          "acl/OpenAi"
+          "geosite-openai"
         ],
         "action": "route",
         "outbound": "OpenAI"
       },
       {
         "rule_set": [
-          "site/anthropic",
-          "local/claude"
+          "geosite-anthropic"
         ],
         "action": "route",
         "outbound": "Claude"
       },
       {
-        "rule_set": [
-          "acl/AI",
-          "site/category-ai-!cn",
-          "local/other-ai"
+        "type": "logical",
+        "mode": "or",
+        "rules": [
+          {
+            "rule_set": [
+              "geosite-category-ai-!cn"
+            ]
+          },
+          {
+            "domain_suffix": [
+              "together.xyz",
+              "character.ai"
+            ]
+          }
         ],
         "action": "route",
         "outbound": "Other-AI"
       },
       {
         "rule_set": [
-          "acl/GoogleCN"
+          "geosite-google@cn"
         ],
         "action": "route",
         "outbound": "Google-CN"
       },
       {
-        "rule_set": [
-          "site/google",
-          "site/google-play"
+        "type": "logical",
+        "mode": "or",
+        "rules": [
+          {
+            "rule_set": [
+              "geosite-google",
+              "geosite-google-play"
+            ]
+          },
+          {
+            "domain_suffix": [
+              "googleweblight.com"
+            ]
+          }
         ],
         "action": "route",
         "outbound": "Google"
       },
       {
         "rule_set": [
-          "site/apple-tvplus"
+          "geosite-apple-tvplus"
         ],
         "action": "route",
         "outbound": "Apple-TV+"
       },
       {
         "rule_set": [
-          "site/apple-intelligence"
+          "geosite-apple-intelligence"
         ],
         "action": "route",
         "outbound": "Apple-Intelligence"
       },
       {
         "rule_set": [
-          "acl/Bing",
-          "site/bing"
+          "geosite-bing"
         ],
         "action": "route",
         "outbound": "Bing"
       },
       {
         "rule_set": [
-          "acl/OneDrive",
-          "site/onedrive"
+          "geosite-onedrive"
         ],
         "action": "route",
         "outbound": "OneDrive"
       },
       {
         "rule_set": [
-          "site/github"
+          "geosite-github"
         ],
         "action": "route",
         "outbound": "GitHub"
       },
       {
         "rule_set": [
-          "acl/Microsoft",
-          "site/microsoft"
+          "geosite-microsoft"
         ],
         "action": "route",
         "outbound": "Microsoft"
       },
       {
         "rule_set": [
-          "acl/Apple",
-          "site/apple"
+          "geosite-apple"
         ],
         "action": "route",
         "outbound": "Apple"
       },
       {
         "rule_set": [
-          "acl/Telegram",
-          "site/telegram"
+          "geosite-telegram"
         ],
         "action": "route",
         "outbound": "Telegram"
       },
       {
         "rule_set": [
-          "site/twitter"
+          "geosite-twitter"
         ],
         "action": "route",
         "outbound": "X"
       },
       {
         "rule_set": [
-          "site/cloudflare"
+          "geosite-cloudflare"
         ],
         "action": "route",
         "outbound": "Cloudflare"
       },
       {
-        "rule_set": [
-          "acl/NetEaseMusic"
+        "domain_suffix": [
+          "163yun.com",
+          "api.iplay.163.com",
+          "hz.netease.com",
+          "mam.netease.com",
+          "music.163.com",
+          "music.163.com.163jiasu.com"
         ],
         "action": "route",
         "outbound": "NetEase-Music"
       },
       {
         "rule_set": [
-          "acl/Epic",
-          "acl/Origin",
-          "acl/Sony",
-          "acl/Steam",
-          "acl/Nintendo"
+          "geosite-epicgames",
+          "geosite-origin",
+          "geosite-playstation",
+          "geosite-sony",
+          "geosite-steam",
+          "geosite-nintendo"
         ],
         "action": "route",
         "outbound": "Games"
       },
       {
         "rule_set": [
-          "acl/Netflix",
-          "site/netflix"
+          "geosite-netflix"
         ],
         "action": "route",
         "outbound": "Netflix"
       },
       {
         "rule_set": [
-          "site/disney"
+          "geosite-disney"
         ],
         "action": "route",
         "outbound": "Disney+"
       },
       {
-        "rule_set": [
-          "site/primevideo",
-          "local/primevideo"
+        "type": "logical",
+        "mode": "or",
+        "rules": [
+          {
+            "rule_set": [
+              "geosite-primevideo"
+            ]
+          },
+          {
+            "domain_suffix": [
+              "aiv-delivery.net"
+            ]
+          }
         ],
         "action": "route",
         "outbound": "Prime-Video"
       },
       {
         "rule_set": [
-          "site/hbo",
-          "local/max"
+          "geosite-hbo"
         ],
         "action": "route",
         "outbound": "Max"
       },
       {
         "rule_set": [
-          "site/hulu"
+          "geosite-hulu"
         ],
         "action": "route",
         "outbound": "Hulu"
       },
       {
-        "rule_set": [
-          "local/paramount"
+        "domain_suffix": [
+          "paramountplus.com",
+          "cbsi.com",
+          "cbsaavideo.com"
         ],
         "action": "route",
         "outbound": "Paramount+"
       },
       {
-        "rule_set": [
-          "local/peacock"
+        "domain_suffix": [
+          "peacocktv.com",
+          "peacocktvcdn.com"
         ],
         "action": "route",
         "outbound": "Peacock"
       },
       {
         "rule_set": [
-          "site/twitch"
+          "geosite-twitch"
         ],
         "action": "route",
         "outbound": "Twitch"
       },
       {
         "rule_set": [
-          "site/dazn"
+          "geosite-dazn"
         ],
         "action": "route",
         "outbound": "DAZN"
       },
       {
         "rule_set": [
-          "site/espn"
+          "geosite-espn"
         ],
         "action": "route",
         "outbound": "ESPN"
       },
       {
-        "rule_set": [
-          "local/crunchyroll"
+        "domain_suffix": [
+          "crunchyroll.com",
+          "crunchyrollcdn.com",
+          "vrv.co"
         ],
         "action": "route",
         "outbound": "Crunchyroll"
       },
       {
         "rule_set": [
-          "site/spotify"
+          "geosite-spotify"
         ],
         "action": "route",
         "outbound": "Spotify"
       },
       {
         "rule_set": [
-          "site/tiktok"
+          "geosite-tiktok"
         ],
         "action": "route",
         "outbound": "TikTok"
       },
       {
         "rule_set": [
-          "acl/Bahamut",
-          "site/bahamut"
+          "geosite-bahamut"
         ],
         "action": "route",
         "outbound": "Bahamut"
       },
       {
         "rule_set": [
-          "acl/BilibiliHMT",
-          "acl/Bilibili",
-          "site/bilibili"
+          "geosite-bilibili@!cn",
+          "geosite-bilibili"
         ],
         "action": "route",
         "outbound": "Bilibili"
       },
       {
         "rule_set": [
-          "site/iqiyi@!cn",
-          "site/youku@!cn",
-          "site/tencent@!cn"
+          "geosite-iqiyi@!cn",
+          "geosite-youku@!cn",
+          "geosite-tencent@!cn"
         ],
         "action": "route",
         "outbound": "International-CN-Media"
       },
       {
         "rule_set": [
-          "acl/ChinaMedia",
-          "site/category-media-cn"
+          "geosite-category-media-cn"
         ],
         "action": "route",
         "outbound": "China-Media"
       },
       {
         "rule_set": [
-          "acl/ProxyMedia",
-          "site/category-media"
+          "geosite-category-media"
         ],
         "action": "route",
         "outbound": "Media-ALL"
       },
       {
         "rule_set": [
-          "site/category-porn"
+          "geosite-category-porn"
         ],
         "action": "route",
         "outbound": "Adult"
       },
       {
-        "rule_set": [
-          "acl/Download"
+        "type": "logical",
+        "mode": "or",
+        "rules": [
+          {
+            "protocol": "bittorrent"
+          },
+          {
+            "rule_set": [
+              "geosite-category-pt",
+              "geosite-category-game-platforms-download"
+            ]
+          },
+          {
+            "process_name": [
+              "aria2c",
+              "aria2c.exe",
+              "fdm.exe",
+              "Folx.exe",
+              "NetTransport.exe",
+              "Thunder.exe",
+              "transmission-gtk",
+              "transmission-daemon",
+              "Transmission.exe",
+              "uTorrent.exe",
+              "WebTorrent.exe",
+              "WebTorrent Helper.exe",
+              "qbittorrent",
+              "qbittorrent.exe",
+              "DownloadService.exe",
+              "Weiyun.exe",
+              "baidunetdisk.exe"
+            ]
+          }
         ],
         "action": "route",
         "outbound": "Downloads"
       },
       {
         "rule_set": [
-          "acl/ProxyGFWlist"
-        ],
-        "action": "route",
-        "outbound": "PROXY"
-      },
-      {
-        "rule_set": [
-          "acl/ChinaDomain",
-          "acl/ChinaCompanyIp",
-          "site/cn"
+          "geosite-cn"
         ],
         "action": "route",
         "outbound": "CN"
       },
       {
-        "ip_is_private": true,
+        "rule_set": [
+          "geosite-geolocation-!cn"
+        ],
+        "action": "route",
+        "outbound": "PROXY"
+      },
+      {
+        "type": "logical",
+        "mode": "or",
+        "rules": [
+          {
+            "ip_is_private": true
+          },
+          {
+            "rule_set": [
+              "geo/geoip/private"
+            ]
+          }
+        ],
         "action": "route",
         "outbound": "DIRECT"
       },
       {
         "rule_set": [
-          "meta-ip/telegram"
+          "geo-lite/geoip/apple"
+        ],
+        "action": "route",
+        "outbound": "Apple"
+      },
+      {
+        "rule_set": [
+          "geo/geoip/netflix"
+        ],
+        "action": "route",
+        "outbound": "Netflix"
+      },
+      {
+        "rule_set": [
+          "geo/geoip/telegram"
         ],
         "action": "route",
         "outbound": "Telegram"
       },
       {
         "rule_set": [
-          "meta-ip/twitter"
+          "geo/geoip/twitter"
         ],
         "action": "route",
         "outbound": "X"
       },
       {
         "rule_set": [
-          "meta-ip/google"
+          "geo/geoip/google"
         ],
         "action": "route",
         "outbound": "Google"
       },
       {
         "rule_set": [
-          "meta-ip/cloudflare"
+          "geo/geoip/cloudflare"
         ],
         "action": "route",
         "outbound": "Cloudflare"
@@ -6266,753 +6367,86 @@
     "rule_set": [
       {
         "type": "remote",
-        "tag": "acl/AI",
+        "tag": [
+          "geosite-anthropic",
+          "geosite-apple",
+          "geosite-apple-intelligence",
+          "geosite-apple-tvplus",
+          "geosite-bahamut",
+          "geosite-bilibili",
+          "geosite-bilibili@!cn",
+          "geosite-bing",
+          "geosite-category-ads",
+          "geosite-category-ads-all@ads",
+          "geosite-category-ads-and-telemetry@cn",
+          "geosite-category-ai-!cn",
+          "geosite-category-game-platforms-download",
+          "geosite-category-media",
+          "geosite-category-media-cn",
+          "geosite-category-porn",
+          "geosite-category-pt",
+          "geosite-category-telemetry",
+          "geosite-cloudflare",
+          "geosite-cn",
+          "geosite-cn@ads",
+          "geosite-dazn",
+          "geosite-disney",
+          "geosite-epicgames",
+          "geosite-espn",
+          "geosite-geolocation-!cn",
+          "geosite-github",
+          "geosite-github-copilot",
+          "geosite-google",
+          "geosite-google-gemini",
+          "geosite-google-play",
+          "geosite-google@cn",
+          "geosite-googlefcm",
+          "geosite-hbo",
+          "geosite-hulu",
+          "geosite-iqiyi@!cn",
+          "geosite-microsoft",
+          "geosite-netflix",
+          "geosite-nintendo",
+          "geosite-onedrive",
+          "geosite-openai",
+          "geosite-origin",
+          "geosite-playstation",
+          "geosite-primevideo",
+          "geosite-private",
+          "geosite-sony",
+          "geosite-spotify",
+          "geosite-steam",
+          "geosite-steam@cn",
+          "geosite-telegram",
+          "geosite-tencent@!cn",
+          "geosite-tiktok",
+          "geosite-twitch",
+          "geosite-twitter",
+          "geosite-youku@!cn",
+          "geosite-youtube"
+        ],
         "format": "binary",
-        "url": "https://raw.githubusercontent.com/lanqiu777/singbox-sub-template/main/1.14.x/rules/acl4ssr/AI.srs",
-        "update_interval": "168h"
+        "url": "https://cdn.jsdelivr.net/gh/SagerNet/sing-geosite@rule-set/{tag}.srs"
       },
       {
         "type": "remote",
-        "tag": "acl/Apple",
+        "tag": [
+          "geo-lite/geoip/apple",
+          "geo/geoip/cloudflare",
+          "geo/geoip/google",
+          "geo/geoip/netflix",
+          "geo/geoip/private",
+          "geo/geoip/telegram",
+          "geo/geoip/twitter"
+        ],
         "format": "binary",
-        "url": "https://raw.githubusercontent.com/lanqiu777/singbox-sub-template/main/1.14.x/rules/acl4ssr/Apple.srs",
-        "update_interval": "168h"
-      },
-      {
-        "type": "remote",
-        "tag": "acl/Bahamut",
-        "format": "binary",
-        "url": "https://raw.githubusercontent.com/lanqiu777/singbox-sub-template/main/1.14.x/rules/acl4ssr/Bahamut.srs",
-        "update_interval": "168h"
-      },
-      {
-        "type": "remote",
-        "tag": "acl/BanAD",
-        "format": "binary",
-        "url": "https://raw.githubusercontent.com/lanqiu777/singbox-sub-template/main/1.14.x/rules/acl4ssr/BanAD.srs",
-        "update_interval": "168h"
-      },
-      {
-        "type": "remote",
-        "tag": "acl/BanEasyList",
-        "format": "binary",
-        "url": "https://raw.githubusercontent.com/lanqiu777/singbox-sub-template/main/1.14.x/rules/acl4ssr/BanEasyList.srs",
-        "update_interval": "168h"
-      },
-      {
-        "type": "remote",
-        "tag": "acl/BanEasyListChina",
-        "format": "binary",
-        "url": "https://raw.githubusercontent.com/lanqiu777/singbox-sub-template/main/1.14.x/rules/acl4ssr/BanEasyListChina.srs",
-        "update_interval": "168h"
-      },
-      {
-        "type": "remote",
-        "tag": "acl/BanEasyPrivacy",
-        "format": "binary",
-        "url": "https://raw.githubusercontent.com/lanqiu777/singbox-sub-template/main/1.14.x/rules/acl4ssr/BanEasyPrivacy.srs",
-        "update_interval": "168h"
-      },
-      {
-        "type": "remote",
-        "tag": "acl/BanProgramAD",
-        "format": "binary",
-        "url": "https://raw.githubusercontent.com/lanqiu777/singbox-sub-template/main/1.14.x/rules/acl4ssr/BanProgramAD.srs",
-        "update_interval": "168h"
-      },
-      {
-        "type": "remote",
-        "tag": "acl/Bilibili",
-        "format": "binary",
-        "url": "https://raw.githubusercontent.com/lanqiu777/singbox-sub-template/main/1.14.x/rules/acl4ssr/Bilibili.srs",
-        "update_interval": "168h"
-      },
-      {
-        "type": "remote",
-        "tag": "acl/BilibiliHMT",
-        "format": "binary",
-        "url": "https://raw.githubusercontent.com/lanqiu777/singbox-sub-template/main/1.14.x/rules/acl4ssr/BilibiliHMT.srs",
-        "update_interval": "168h"
-      },
-      {
-        "type": "remote",
-        "tag": "acl/Bing",
-        "format": "binary",
-        "url": "https://raw.githubusercontent.com/lanqiu777/singbox-sub-template/main/1.14.x/rules/acl4ssr/Bing.srs",
-        "update_interval": "168h"
-      },
-      {
-        "type": "remote",
-        "tag": "acl/ChinaCompanyIp",
-        "format": "binary",
-        "url": "https://raw.githubusercontent.com/lanqiu777/singbox-sub-template/main/1.14.x/rules/acl4ssr/ChinaCompanyIp.srs",
-        "update_interval": "168h"
-      },
-      {
-        "type": "remote",
-        "tag": "acl/ChinaDomain",
-        "format": "binary",
-        "url": "https://raw.githubusercontent.com/lanqiu777/singbox-sub-template/main/1.14.x/rules/acl4ssr/ChinaDomain.srs",
-        "update_interval": "168h"
-      },
-      {
-        "type": "remote",
-        "tag": "acl/ChinaMedia",
-        "format": "binary",
-        "url": "https://raw.githubusercontent.com/lanqiu777/singbox-sub-template/main/1.14.x/rules/acl4ssr/ChinaMedia.srs",
-        "update_interval": "168h"
-      },
-      {
-        "type": "remote",
-        "tag": "acl/Download",
-        "format": "binary",
-        "url": "https://raw.githubusercontent.com/lanqiu777/singbox-sub-template/main/1.14.x/rules/acl4ssr/Download.srs",
-        "update_interval": "168h"
-      },
-      {
-        "type": "remote",
-        "tag": "acl/Epic",
-        "format": "binary",
-        "url": "https://raw.githubusercontent.com/lanqiu777/singbox-sub-template/main/1.14.x/rules/acl4ssr/Epic.srs",
-        "update_interval": "168h"
-      },
-      {
-        "type": "remote",
-        "tag": "acl/GoogleCN",
-        "format": "binary",
-        "url": "https://raw.githubusercontent.com/lanqiu777/singbox-sub-template/main/1.14.x/rules/acl4ssr/GoogleCN.srs",
-        "update_interval": "168h"
-      },
-      {
-        "type": "remote",
-        "tag": "acl/GoogleFCM",
-        "format": "binary",
-        "url": "https://raw.githubusercontent.com/lanqiu777/singbox-sub-template/main/1.14.x/rules/acl4ssr/GoogleFCM.srs",
-        "update_interval": "168h"
-      },
-      {
-        "type": "remote",
-        "tag": "acl/LocalAreaNetwork",
-        "format": "binary",
-        "url": "https://raw.githubusercontent.com/lanqiu777/singbox-sub-template/main/1.14.x/rules/acl4ssr/LocalAreaNetwork.srs",
-        "update_interval": "168h"
-      },
-      {
-        "type": "remote",
-        "tag": "acl/Microsoft",
-        "format": "binary",
-        "url": "https://raw.githubusercontent.com/lanqiu777/singbox-sub-template/main/1.14.x/rules/acl4ssr/Microsoft.srs",
-        "update_interval": "168h"
-      },
-      {
-        "type": "remote",
-        "tag": "acl/NetEaseMusic",
-        "format": "binary",
-        "url": "https://raw.githubusercontent.com/lanqiu777/singbox-sub-template/main/1.14.x/rules/acl4ssr/NetEaseMusic.srs",
-        "update_interval": "168h"
-      },
-      {
-        "type": "remote",
-        "tag": "acl/Netflix",
-        "format": "binary",
-        "url": "https://raw.githubusercontent.com/lanqiu777/singbox-sub-template/main/1.14.x/rules/acl4ssr/Netflix.srs",
-        "update_interval": "168h"
-      },
-      {
-        "type": "remote",
-        "tag": "acl/Nintendo",
-        "format": "binary",
-        "url": "https://raw.githubusercontent.com/lanqiu777/singbox-sub-template/main/1.14.x/rules/acl4ssr/Nintendo.srs",
-        "update_interval": "168h"
-      },
-      {
-        "type": "remote",
-        "tag": "acl/OneDrive",
-        "format": "binary",
-        "url": "https://raw.githubusercontent.com/lanqiu777/singbox-sub-template/main/1.14.x/rules/acl4ssr/OneDrive.srs",
-        "update_interval": "168h"
-      },
-      {
-        "type": "remote",
-        "tag": "acl/OpenAi",
-        "format": "binary",
-        "url": "https://raw.githubusercontent.com/lanqiu777/singbox-sub-template/main/1.14.x/rules/acl4ssr/OpenAi.srs",
-        "update_interval": "168h"
-      },
-      {
-        "type": "remote",
-        "tag": "acl/Origin",
-        "format": "binary",
-        "url": "https://raw.githubusercontent.com/lanqiu777/singbox-sub-template/main/1.14.x/rules/acl4ssr/Origin.srs",
-        "update_interval": "168h"
-      },
-      {
-        "type": "remote",
-        "tag": "acl/ProxyGFWlist",
-        "format": "binary",
-        "url": "https://raw.githubusercontent.com/lanqiu777/singbox-sub-template/main/1.14.x/rules/acl4ssr/ProxyGFWlist.srs",
-        "update_interval": "168h"
-      },
-      {
-        "type": "remote",
-        "tag": "acl/ProxyMedia",
-        "format": "binary",
-        "url": "https://raw.githubusercontent.com/lanqiu777/singbox-sub-template/main/1.14.x/rules/acl4ssr/ProxyMedia.srs",
-        "update_interval": "168h"
-      },
-      {
-        "type": "remote",
-        "tag": "acl/Sony",
-        "format": "binary",
-        "url": "https://raw.githubusercontent.com/lanqiu777/singbox-sub-template/main/1.14.x/rules/acl4ssr/Sony.srs",
-        "update_interval": "168h"
-      },
-      {
-        "type": "remote",
-        "tag": "acl/Steam",
-        "format": "binary",
-        "url": "https://raw.githubusercontent.com/lanqiu777/singbox-sub-template/main/1.14.x/rules/acl4ssr/Steam.srs",
-        "update_interval": "168h"
-      },
-      {
-        "type": "remote",
-        "tag": "acl/SteamCN",
-        "format": "binary",
-        "url": "https://raw.githubusercontent.com/lanqiu777/singbox-sub-template/main/1.14.x/rules/acl4ssr/SteamCN.srs",
-        "update_interval": "168h"
-      },
-      {
-        "type": "remote",
-        "tag": "acl/Telegram",
-        "format": "binary",
-        "url": "https://raw.githubusercontent.com/lanqiu777/singbox-sub-template/main/1.14.x/rules/acl4ssr/Telegram.srs",
-        "update_interval": "168h"
-      },
-      {
-        "type": "remote",
-        "tag": "acl/UnBan",
-        "format": "binary",
-        "url": "https://raw.githubusercontent.com/lanqiu777/singbox-sub-template/main/1.14.x/rules/acl4ssr/UnBan.srs",
-        "update_interval": "168h"
-      },
-      {
-        "type": "remote",
-        "tag": "acl/YouTube",
-        "format": "binary",
-        "url": "https://raw.githubusercontent.com/lanqiu777/singbox-sub-template/main/1.14.x/rules/acl4ssr/YouTube.srs",
-        "update_interval": "168h"
+        "url": "https://cdn.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@sing/{tag}.srs"
       },
       {
         "type": "remote",
         "tag": "geoip/cn",
         "format": "binary",
         "url": "https://cdn.jsdelivr.net/gh/SagerNet/sing-geoip@rule-set/geoip-cn.srs"
-      },
-      {
-        "type": "inline",
-        "tag": "local/claude",
-        "rules": [
-          {
-            "domain_suffix": [
-              "claude.ai",
-              "claude.com",
-              "anthropic.com",
-              "claudeusercontent.com",
-              "clau.de"
-            ]
-          }
-        ]
-      },
-      {
-        "type": "inline",
-        "tag": "local/claude-code",
-        "rules": [
-          {
-            "domain": [
-              "code.claude.com"
-            ]
-          }
-        ]
-      },
-      {
-        "type": "inline",
-        "tag": "local/copilot",
-        "rules": [
-          {
-            "domain": [
-              "sydney.bing.com"
-            ]
-          },
-          {
-            "domain_suffix": [
-              "copilot.microsoft.com",
-              "copilot.cloud.microsoft"
-            ]
-          }
-        ]
-      },
-      {
-        "type": "inline",
-        "tag": "local/crunchyroll",
-        "rules": [
-          {
-            "domain_suffix": [
-              "crunchyroll.com",
-              "crunchyrollcdn.com",
-              "vrv.co"
-            ]
-          }
-        ]
-      },
-      {
-        "type": "inline",
-        "tag": "local/gemini",
-        "rules": [
-          {
-            "domain": [
-              "ai.google.dev",
-              "aistudio.google.com",
-              "bard.google.com",
-              "gemini.google.com",
-              "geminiweb-pa.clients.google.com",
-              "geminiweb-pa.clients6.google.com",
-              "generativelanguage.googleapis.com",
-              "makersuite.google.com",
-              "proactivebackend-pa.googleapis.com"
-            ]
-          },
-          {
-            "domain_suffix": [
-              "ai.studio"
-            ]
-          }
-        ]
-      },
-      {
-        "type": "inline",
-        "tag": "local/github-copilot",
-        "rules": [
-          {
-            "domain": [
-              "api.githubcopilot.com",
-              "copilot-proxy.githubusercontent.com"
-            ]
-          },
-          {
-            "domain_suffix": [
-              "githubcopilot.com"
-            ]
-          }
-        ]
-      },
-      {
-        "type": "inline",
-        "tag": "local/google-ai-tools",
-        "rules": [
-          {
-            "domain": [
-              "notebooklm.google.com",
-              "notebooklm-pa.googleapis.com",
-              "antigravity.google",
-              "antigravity.googleapis.com",
-              "cloudcode-pa.googleapis.com",
-              "daily-cloudcode-pa.googleapis.com"
-            ]
-          },
-          {
-            "domain_suffix": [
-              "notebooklm.google"
-            ]
-          }
-        ]
-      },
-      {
-        "type": "inline",
-        "tag": "local/google-essential",
-        "rules": [
-          {
-            "domain": [
-              "accounts.google.com",
-              "accounts.youtube.com",
-              "apis.google.com",
-              "consent.google.com",
-              "oauth2.googleapis.com",
-              "www.googleapis.com",
-              "play.googleapis.com",
-              "android.clients.google.com",
-              "fonts.googleapis.com",
-              "fonts.gstatic.com",
-              "ssl.gstatic.com",
-              "www.gstatic.com",
-              "maps.gstatic.com",
-              "www.google.com",
-              "www.recaptcha.net",
-              "recaptchaenterprise.googleapis.com",
-              "lh3.googleusercontent.com",
-              "clients2.google.com",
-              "clients4.google.com",
-              "clients6.google.com"
-            ]
-          },
-          {
-            "domain_suffix": [
-              "gstatic.com",
-              "googleusercontent.com",
-              "ggpht.com",
-              "googleapis.com",
-              "recaptcha.net",
-              "pki.goog",
-              "googleweblight.com"
-            ]
-          }
-        ]
-      },
-      {
-        "type": "inline",
-        "tag": "local/max",
-        "rules": [
-          {
-            "domain_suffix": [
-              "max.com",
-              "hbomax.com",
-              "hbo.com"
-            ]
-          }
-        ]
-      },
-      {
-        "type": "inline",
-        "tag": "local/other-ai",
-        "rules": [
-          {
-            "domain_suffix": [
-              "perplexity.ai",
-              "grok.com",
-              "x.ai",
-              "mistral.ai",
-              "cursor.com",
-              "cursor.sh",
-              "poe.com",
-              "groq.com",
-              "huggingface.co",
-              "together.xyz",
-              "character.ai"
-            ]
-          }
-        ]
-      },
-      {
-        "type": "inline",
-        "tag": "local/paramount",
-        "rules": [
-          {
-            "domain_suffix": [
-              "paramountplus.com",
-              "cbsi.com",
-              "cbsaavideo.com"
-            ]
-          }
-        ]
-      },
-      {
-        "type": "inline",
-        "tag": "local/peacock",
-        "rules": [
-          {
-            "domain_suffix": [
-              "peacocktv.com",
-              "peacocktvcdn.com"
-            ]
-          }
-        ]
-      },
-      {
-        "type": "inline",
-        "tag": "local/primevideo",
-        "rules": [
-          {
-            "domain_suffix": [
-              "primevideo.com",
-              "aiv-cdn.net",
-              "aiv-delivery.net",
-              "pv-cdn.net"
-            ]
-          }
-        ]
-      },
-      {
-        "type": "inline",
-        "tag": "local/youtube",
-        "rules": [
-          {
-            "domain_suffix": [
-              "googlevideo.com",
-              "youtube.com",
-              "youtube-nocookie.com",
-              "youtubei.googleapis.com",
-              "ytimg.com",
-              "youtu.be"
-            ]
-          }
-        ]
-      },
-      {
-        "type": "remote",
-        "tag": "meta-ip/cloudflare",
-        "format": "binary",
-        "url": "https://cdn.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@sing/geo/geoip/cloudflare.srs"
-      },
-      {
-        "type": "remote",
-        "tag": "meta-ip/google",
-        "format": "binary",
-        "url": "https://cdn.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@sing/geo/geoip/google.srs"
-      },
-      {
-        "type": "remote",
-        "tag": "meta-ip/telegram",
-        "format": "binary",
-        "url": "https://cdn.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@sing/geo/geoip/telegram.srs"
-      },
-      {
-        "type": "remote",
-        "tag": "meta-ip/twitter",
-        "format": "binary",
-        "url": "https://cdn.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@sing/geo/geoip/twitter.srs"
-      },
-      {
-        "type": "remote",
-        "tag": "site/anthropic",
-        "format": "binary",
-        "url": "https://cdn.jsdelivr.net/gh/SagerNet/sing-geosite@rule-set/geosite-anthropic.srs"
-      },
-      {
-        "type": "remote",
-        "tag": "site/apple",
-        "format": "binary",
-        "url": "https://cdn.jsdelivr.net/gh/SagerNet/sing-geosite@rule-set/geosite-apple.srs"
-      },
-      {
-        "type": "remote",
-        "tag": "site/apple-intelligence",
-        "format": "binary",
-        "url": "https://cdn.jsdelivr.net/gh/SagerNet/sing-geosite@rule-set/geosite-apple-intelligence.srs"
-      },
-      {
-        "type": "remote",
-        "tag": "site/apple-tvplus",
-        "format": "binary",
-        "url": "https://cdn.jsdelivr.net/gh/SagerNet/sing-geosite@rule-set/geosite-apple-tvplus.srs"
-      },
-      {
-        "type": "remote",
-        "tag": "site/bahamut",
-        "format": "binary",
-        "url": "https://cdn.jsdelivr.net/gh/SagerNet/sing-geosite@rule-set/geosite-bahamut.srs"
-      },
-      {
-        "type": "remote",
-        "tag": "site/bilibili",
-        "format": "binary",
-        "url": "https://cdn.jsdelivr.net/gh/SagerNet/sing-geosite@rule-set/geosite-bilibili.srs"
-      },
-      {
-        "type": "remote",
-        "tag": "site/bing",
-        "format": "binary",
-        "url": "https://cdn.jsdelivr.net/gh/SagerNet/sing-geosite@rule-set/geosite-bing.srs"
-      },
-      {
-        "type": "remote",
-        "tag": "site/category-ai-!cn",
-        "format": "binary",
-        "url": "https://cdn.jsdelivr.net/gh/SagerNet/sing-geosite@rule-set/geosite-category-ai-!cn.srs"
-      },
-      {
-        "type": "remote",
-        "tag": "site/category-media",
-        "format": "binary",
-        "url": "https://cdn.jsdelivr.net/gh/SagerNet/sing-geosite@rule-set/geosite-category-media.srs"
-      },
-      {
-        "type": "remote",
-        "tag": "site/category-media-cn",
-        "format": "binary",
-        "url": "https://cdn.jsdelivr.net/gh/SagerNet/sing-geosite@rule-set/geosite-category-media-cn.srs"
-      },
-      {
-        "type": "remote",
-        "tag": "site/category-porn",
-        "format": "binary",
-        "url": "https://cdn.jsdelivr.net/gh/SagerNet/sing-geosite@rule-set/geosite-category-porn.srs"
-      },
-      {
-        "type": "remote",
-        "tag": "site/cloudflare",
-        "format": "binary",
-        "url": "https://cdn.jsdelivr.net/gh/SagerNet/sing-geosite@rule-set/geosite-cloudflare.srs"
-      },
-      {
-        "type": "remote",
-        "tag": "site/cn",
-        "format": "binary",
-        "url": "https://cdn.jsdelivr.net/gh/SagerNet/sing-geosite@rule-set/geosite-cn.srs"
-      },
-      {
-        "type": "remote",
-        "tag": "site/dazn",
-        "format": "binary",
-        "url": "https://cdn.jsdelivr.net/gh/SagerNet/sing-geosite@rule-set/geosite-dazn.srs"
-      },
-      {
-        "type": "remote",
-        "tag": "site/disney",
-        "format": "binary",
-        "url": "https://cdn.jsdelivr.net/gh/SagerNet/sing-geosite@rule-set/geosite-disney.srs"
-      },
-      {
-        "type": "remote",
-        "tag": "site/espn",
-        "format": "binary",
-        "url": "https://cdn.jsdelivr.net/gh/SagerNet/sing-geosite@rule-set/geosite-espn.srs"
-      },
-      {
-        "type": "remote",
-        "tag": "site/github",
-        "format": "binary",
-        "url": "https://cdn.jsdelivr.net/gh/SagerNet/sing-geosite@rule-set/geosite-github.srs"
-      },
-      {
-        "type": "remote",
-        "tag": "site/github-copilot",
-        "format": "binary",
-        "url": "https://cdn.jsdelivr.net/gh/SagerNet/sing-geosite@rule-set/geosite-github-copilot.srs"
-      },
-      {
-        "type": "remote",
-        "tag": "site/google",
-        "format": "binary",
-        "url": "https://cdn.jsdelivr.net/gh/SagerNet/sing-geosite@rule-set/geosite-google.srs"
-      },
-      {
-        "type": "remote",
-        "tag": "site/google-gemini",
-        "format": "binary",
-        "url": "https://cdn.jsdelivr.net/gh/SagerNet/sing-geosite@rule-set/geosite-google-gemini.srs"
-      },
-      {
-        "type": "remote",
-        "tag": "site/google-play",
-        "format": "binary",
-        "url": "https://cdn.jsdelivr.net/gh/SagerNet/sing-geosite@rule-set/geosite-google-play.srs"
-      },
-      {
-        "type": "remote",
-        "tag": "site/googlefcm",
-        "format": "binary",
-        "url": "https://cdn.jsdelivr.net/gh/SagerNet/sing-geosite@rule-set/geosite-googlefcm.srs"
-      },
-      {
-        "type": "remote",
-        "tag": "site/hbo",
-        "format": "binary",
-        "url": "https://cdn.jsdelivr.net/gh/SagerNet/sing-geosite@rule-set/geosite-hbo.srs"
-      },
-      {
-        "type": "remote",
-        "tag": "site/hulu",
-        "format": "binary",
-        "url": "https://cdn.jsdelivr.net/gh/SagerNet/sing-geosite@rule-set/geosite-hulu.srs"
-      },
-      {
-        "type": "remote",
-        "tag": "site/iqiyi@!cn",
-        "format": "binary",
-        "url": "https://cdn.jsdelivr.net/gh/SagerNet/sing-geosite@rule-set/geosite-iqiyi@!cn.srs"
-      },
-      {
-        "type": "remote",
-        "tag": "site/microsoft",
-        "format": "binary",
-        "url": "https://cdn.jsdelivr.net/gh/SagerNet/sing-geosite@rule-set/geosite-microsoft.srs"
-      },
-      {
-        "type": "remote",
-        "tag": "site/netflix",
-        "format": "binary",
-        "url": "https://cdn.jsdelivr.net/gh/SagerNet/sing-geosite@rule-set/geosite-netflix.srs"
-      },
-      {
-        "type": "remote",
-        "tag": "site/onedrive",
-        "format": "binary",
-        "url": "https://cdn.jsdelivr.net/gh/SagerNet/sing-geosite@rule-set/geosite-onedrive.srs"
-      },
-      {
-        "type": "remote",
-        "tag": "site/openai",
-        "format": "binary",
-        "url": "https://cdn.jsdelivr.net/gh/SagerNet/sing-geosite@rule-set/geosite-openai.srs"
-      },
-      {
-        "type": "remote",
-        "tag": "site/primevideo",
-        "format": "binary",
-        "url": "https://cdn.jsdelivr.net/gh/SagerNet/sing-geosite@rule-set/geosite-primevideo.srs"
-      },
-      {
-        "type": "remote",
-        "tag": "site/private",
-        "format": "binary",
-        "url": "https://cdn.jsdelivr.net/gh/SagerNet/sing-geosite@rule-set/geosite-private.srs"
-      },
-      {
-        "type": "remote",
-        "tag": "site/spotify",
-        "format": "binary",
-        "url": "https://cdn.jsdelivr.net/gh/SagerNet/sing-geosite@rule-set/geosite-spotify.srs"
-      },
-      {
-        "type": "remote",
-        "tag": "site/telegram",
-        "format": "binary",
-        "url": "https://cdn.jsdelivr.net/gh/SagerNet/sing-geosite@rule-set/geosite-telegram.srs"
-      },
-      {
-        "type": "remote",
-        "tag": "site/tencent@!cn",
-        "format": "binary",
-        "url": "https://cdn.jsdelivr.net/gh/SagerNet/sing-geosite@rule-set/geosite-tencent@!cn.srs"
-      },
-      {
-        "type": "remote",
-        "tag": "site/tiktok",
-        "format": "binary",
-        "url": "https://cdn.jsdelivr.net/gh/SagerNet/sing-geosite@rule-set/geosite-tiktok.srs"
-      },
-      {
-        "type": "remote",
-        "tag": "site/twitch",
-        "format": "binary",
-        "url": "https://cdn.jsdelivr.net/gh/SagerNet/sing-geosite@rule-set/geosite-twitch.srs"
-      },
-      {
-        "type": "remote",
-        "tag": "site/twitter",
-        "format": "binary",
-        "url": "https://cdn.jsdelivr.net/gh/SagerNet/sing-geosite@rule-set/geosite-twitter.srs"
-      },
-      {
-        "type": "remote",
-        "tag": "site/youku@!cn",
-        "format": "binary",
-        "url": "https://cdn.jsdelivr.net/gh/SagerNet/sing-geosite@rule-set/geosite-youku@!cn.srs"
-      },
-      {
-        "type": "remote",
-        "tag": "site/youtube",
-        "format": "binary",
-        "url": "https://cdn.jsdelivr.net/gh/SagerNet/sing-geosite@rule-set/geosite-youtube.srs"
       }
     ],
     "final": "FINAL",

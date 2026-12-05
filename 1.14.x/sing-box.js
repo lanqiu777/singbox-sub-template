@@ -189,27 +189,22 @@ config.outbounds.push(...copies.filter(node => !node.endpoint).map(({ outbound }
 config.endpoints = copies.filter(node => node.endpoint).map(({ outbound }) => outbound)
 
 const blockControls = {
-  banAd: ['acl/BanAD'],
-  banProgramAd: ['acl/BanProgramAD'],
-  easyList: ['acl/BanEasyList', 'acl/BanEasyListChina'],
-  easyPrivacy: ['acl/BanEasyPrivacy'],
+  banAd: ['geosite-category-ads'],
+  banProgramAd: ['geosite-category-ads-and-telemetry@cn'],
+  easyList: ['geosite-category-ads-all@ads', 'geosite-cn@ads'],
+  easyPrivacy: ['geosite-category-telemetry'],
 }
 const disabled = new Set(Object.entries(blockControls)
   .filter(([flag]) => /^(0|false|off)$/i.test(String(args[flag])))
   .flatMap(([, tags]) => tags))
 config.route.rules = config.route.rules.filter(rule =>
   !(rule.action === 'reject' && rule.rule_set?.every(tag => disabled.has(tag))))
-config.route.rule_set = config.route.rule_set.filter(rule => !disabled.has(rule.tag))
+config.route.rule_set = config.route.rule_set.filter(rule => {
+  if (!Array.isArray(rule.tag)) return !disabled.has(rule.tag)
+  rule.tag = rule.tag.filter(tag => !disabled.has(tag))
+  return rule.tag.length > 0
+})
 
-if (String(args.aclCDN) === '1') {
-  const raw = 'https://raw.githubusercontent.com/lanqiu777/singbox-sub-template/main/'
-  const cdn = 'https://cdn.jsdelivr.net/gh/lanqiu777/singbox-sub-template@main/'
-  for (const rule of config.route.rule_set) {
-    if (rule.tag.startsWith('acl/') && rule.url.startsWith(raw)) {
-      rule.url = cdn + rule.url.slice(raw.length)
-    }
-  }
-}
 const downloadClients = new Map([['DIRECT', 'client_direct'], ['PROXY', 'client_proxy']])
 function selectDownloadClient(outbound, parameter) {
   const group = placeholders.get(outbound)

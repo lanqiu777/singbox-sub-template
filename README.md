@@ -49,7 +49,7 @@ https://cdn.jsdelivr.net/gh/lanqiu777/singbox-sub-template@main/1.14.x/sing-box.
 | `AI-ALL` | OpenAI、Claude、Microsoft Copilot、GitHub Copilot 和其他 AI 默认汇入这个组。其他 AI 由 ACL4SSR AI、SagerNet AI 分类和 Perplexity、Cursor、Grok、Mistral 等补充域名匹配。首次使用 `SELECT` 会取订阅的首个节点，重要流量可先在这一组选择已验证的固定节点。 |
 | `Media-ALL` | 国外媒体的集中策略。Netflix、Disney+、Prime Video、Max、Hulu、Paramount+、Peacock、Twitch、DAZN、ESPN、Crunchyroll、Spotify、TikTok 默认跟随。YouTube 默认跟随 `Google`，也可改用 `Media-ALL`。Apple TV+ 默认跟随 Apple，巴哈姆特默认跟随 `Media-ALL`，可选台湾手选或测速。Bilibili、国内媒体默认直连。 |
 | `Microsoft` / `Apple` | 默认 `DIRECT`。Bing、OneDrive、Apple Intelligence、Apple TV+ 有各自的选择组。Codex、Copilot、Gemini 等具体 AI 先于通用厂商规则匹配。 |
-| ACL4SSR 其他分类 | LAN 和 UnBan 在规则模式优先直连（Google 的下载域名跟随 Google CN），覆盖广告拦截、应用净化、EasyList、中国 EasyList、隐私防护、Steam 中国、游戏平台、网易云音乐、Telegram、中国域名、中国公司 IP、下载和 CN GeoIP。 |
+| ACL4SSR 其他分类 | 保留局域网直连、广告与遥测拦截、Steam 中国、游戏平台、网易云音乐、Telegram、国内外域名、下载和 CN GeoIP 的策略入口。对应上游见下方说明。 |
 
 Gemini、GitHub 等服务组的 `default` 和 `outbounds` 已在 JSON 中写好。每个服务都能直接选任意地区测速或手选，也能用全局策略或直连。例如可以同时配置 `Gemini → JP-AUTO`、`GitHub → SG-SELECT`、`Codex → US-SELECT`。Sub-Store 脚本填入各组的节点成员，并保留服务组的默认值和选项。没有匹配节点的地区只显示 `NO-NODES`，选中时连接会被拒绝。 [1.13 分组参考](https://gist.githubusercontent.com/ambiguous-pointer/d8a563147b2bec8fc35a1ab607f0bfed/raw/d80d99016e2ffeb2875d6c481f4223ecfbb3eaec/config.json)
 
@@ -63,24 +63,24 @@ Gemini、GitHub 等服务组的 `default` 和 `outbounds` 已在 JSON 中写好�
 | --- | --- |
 | `maxAuto=60` | 限制全局和 Google 测速节点数，默认 `all`。 |
 | `maxRegionAuto=15` | 每个地区或汇总组的测速上限，默认 15。设为 `all` 可测速全部。手选组保留全部节点。 |
-| `banAd=0`、`banProgramAd=0`、`easyList=0`、`easyPrivacy=0` | 分别关闭广告、应用净化、两套 EasyList、隐私规则。EasyList 和隐私表较大，可按设备内存取舍。 |
+| `banAd=0`、`banProgramAd=0`、`easyList=0`、`easyPrivacy=0` | 分别关闭基础广告、中国应用广告与遥测、扩展广告、遥测规则。沿用旧参数名，下载的是 SagerNet 对应分类。 |
 | `rulesVia=SELECT` | 用指定策略组下载规则集，默认直连。 |
 | `uiVia=SELECT` | 用指定策略组下载两个网页面板，默认直连。也可用 `PROXY` 或有节点的地区组。 |
-| `aclCDN=1` | ACL4SSR 二进制改用 jsDelivr 下载。 |
 
 ## 规则来源与更新
 
-ACL4SSR 的 [Online Full Adblock Plus](https://github.com/ACL4SSR/ACL4SSR/blob/079be51298965266e62a319d2f5770622314fc10/Clash/config/ACL4SSR_Online_Full_AdblockPlus.ini) 共引用 34 个列表。本仓库将它们分别转换为 sing-box SRS，并保留原分类。转换和发布的派生规则遵循 ACL4SSR 的 [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) 许可证。源路径、版本及未转换条目见 [manifest.json](1.14.x/rules/acl4ssr/manifest.json)。
+`route.rule_set` 使用 sing-box 1.14 的 `tag` 数组和 `{tag}` 占位符。64 个远程规则集共用 3 条 URL 声明。例如 `geosite-openai` 会展开为 `…/geosite-openai.srs`，路由和 DNS 通过这个标签引用对应规则。 [官方 rule-set 文档](https://sing-box.sagernet.org/configuration/rule-set/#tag)
 
-五条 ACL URL 正则按主机名转换。四条依赖 URL 路径、查询或应用层文本的规则无法在 sing-box 中等价匹配，详见清单。Prime Video 已有域名规则，下载组保留可匹配的域名和进程规则。HTTPS 同域路径的 AI 网页也有同样限制。规则按顺序匹配，通用广告规则保留 Google 登录和静态资源所需的例外。
+| 规则来源 | 内容 |
+| --- | --- |
+| [SagerNet sing-geosite](https://cdn.jsdelivr.net/gh/SagerNet/sing-geosite@rule-set/) | Google 登录与静态资源、AI、媒体、游戏、国内外域名、广告和遥测。 |
+| [MetaCubeX meta-rules-dat](https://cdn.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@sing/) | 私有网络、Google、Cloudflare、Telegram、X、Apple 和 Netflix 的 IP 规则。 |
+| [SagerNet sing-geoip](https://api.github.com/repos/SagerNet/sing-geoip/contents?ref=rule-set) | 中国 IP 规则。 |
+| [ACL4SSR Online Full Adblock Plus](https://cdn.jsdelivr.net/gh/ACL4SSR/ACL4SSR@HEAD/Clash/config/ACL4SSR_Online_Full_AdblockPlus.ini) | 分流分类参考。项目的 Clash `.list` 由 SagerNet 和 MetaCubeX 可用的规则集映射。 |
 
-补充二进制规则来自 [SagerNet sing-geosite](https://github.com/SagerNet/sing-geosite/tree/rule-set)、[SagerNet sing-geoip](https://github.com/SagerNet/sing-geoip/tree/rule-set) 和 [MetaCubeX meta-rules-dat](https://github.com/MetaCubeX/meta-rules-dat/tree/sing)。Sub-Store 接入方式参考 [sinspired/sub-store-template](https://github.com/sinspired/sub-store-template/tree/main/1.14.x)。
+所有远程规则从上游下载，由 sing-box 缓存并按默认一天的周期检查更新。ACL4SSR 中独有的 UnBan 白名单、EasyList/China/EasyPrivacy 条目、中国公司 IP、FCM 专用 IP 以及 URL 路径规则和现有上游分类的覆盖范围有差异。通用私网、广告、遥测、中国 IP 与 Google IP 分别使用对应的上游规则。手动覆盖过旧规则标签的配置，请按当前 `route.rule_set` 更新引用。 [ACL4SSR 规则目录](https://cdn.jsdelivr.net/gh/ACL4SSR/ACL4SSR@HEAD/)
 
-更新 ACL4SSR 规则时，用已安装的 sing-box 1.14.x 重新编译。把下方 SHA 换成要使用的 ACL4SSR 提交。
-
-```sh
-python3 tools/update-acl4ssr.py 079be51298965266e62a319d2f5770622314fc10
-```
+服务规则优先引用上游。Codex 和 Claude Code 保留进程条件，NotebookLM 和 Antigravity 从 Gemini 分类里单独分流。Google 共享静态和 API 域名优先走 Google，以保持 Fonts 等资源和 Google 主服务的出口一致。网易云音乐、Microsoft Copilot、Paramount+、Peacock、Crunchyroll 和个别上游未覆盖域名保留简短的路由条件。下载策略使用 BitTorrent 识别、上游下载分类和进程名。 [SagerNet sing-geosite](https://github.com/SagerNet/sing-geosite/tree/rule-set)
 
 ## 1.14 配置和校验
 
